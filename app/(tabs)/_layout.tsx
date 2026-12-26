@@ -1,0 +1,25 @@
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '@/constants/theme';
+
+const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
+  index: 'home-outline', calendar: 'calendar-outline', track: 'add-circle-outline',
+  insights: 'analytics-outline', profile: 'person-circle-outline',
+};
+
+export default function TabLayout() {
+  return (
+    <Tabs screenOptions={({ route }) => ({
+      headerShown: false, tabBarActiveTintColor: colors.plum, tabBarInactiveTintColor: colors.muted,
+      tabBarStyle: { height: 66, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+      tabBarIcon: ({ color, size }) => <Ionicons name={icons[route.name] ?? 'ellipse-outline'} color={color} size={size} />,
+    })}>
+      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />
+      <Tabs.Screen name="track" options={{ title: 'Track' }} />
+      <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+    </Tabs>
+  );
+}
