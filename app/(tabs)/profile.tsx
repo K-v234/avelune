@@ -1,24 +1,21 @@
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Switch, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
+import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
 import { getReminderConfig, saveReminderConfig } from '@/features/reminders/reminderRepository';
-import { requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
+import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
+import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
   const [reminders, setReminders] = useState<ReminderConfig[]>(DEFAULT_REMINDERS);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
-
-  const refresh = useCallback(async () => {
-    const config = await getReminderConfig(db);
-    setReminders(config);
-  }, [db]);
+  const refresh = useCallback(async () => setReminders(await getReminderConfig(db)), [db]);
   useFocusEffect(useCallback(() => { refresh().catch(() => Alert.alert('Could not load settings', 'Please reopen this screen and try again.')); }, [refresh]));
 
   const toggleReminder = async (id: ReminderConfig['id'], enabled: boolean) => {
@@ -29,20 +26,27 @@ export default function ProfileScreen() {
       if (enabled) {
         const granted = await requestReminderPermission();
         setPermission(granted ? 'granted' : 'denied');
-        if (!granted) {
-          Alert.alert('Notifications are off', 'Allow notifications for Avelune in Android settings to receive reminders.');
-          return;
-        }
+        if (!granted) { Alert.alert('Notifications are off', 'Allow notifications for Avelune in Android settings to receive reminders.'); return; }
       }
       await saveReminderConfig(db, next);
       await syncReminderNotifications(next);
       setReminders(next);
-    } catch {
-      Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.');
-    } finally {
-      setBusyId(null);
-    }
+    } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
+    finally { setBusyId(null); }
   };
+
+  const confirmDelete = () => Alert.alert('Delete all personal data?', 'This permanently deletes your profile, cycle history, wellness entries, meals and reminder preferences from this device. This cannot be undone.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete everything', style: 'destructive', onPress: () => {
+      void (async () => {
+        try {
+          await cancelAveluneReminders();
+          await deleteAllPersonalData(db);
+          router.replace('/onboarding');
+        } catch { Alert.alert('Deletion incomplete', 'Avelune could not delete all local data. Please try again before sharing or handing over this device.'); }
+      })();
+    }},
+  ]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -54,13 +58,10 @@ export default function ProfileScreen() {
         </View>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. They do not send your wellness information anywhere. Times use your device's local time zone.</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
           {reminders.map((item, index) => (
             <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text>
-              </View>
+              <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
               <Switch value={item.enabled} disabled={busyId !== null} onValueChange={value => toggleReminder(item.id, value)} trackColor={{ false: colors.line, true: colors.lilac }} thumbColor={item.enabled ? colors.plum : '#F7F4F8'} />
             </View>
           ))}
@@ -69,7 +70,12 @@ export default function ProfileScreen() {
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Privacy by design</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Your cycle and wellness entries are stored locally in an encrypted database on supported native builds. Avelune has no account or cloud sync.</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>You are in control of notification permissions through your device settings. Reminders can be switched off at any time.</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Notification permissions are controlled by your device. Reminders can be switched off at any time.</Text>
+        </Card>
+        <Card style={{ gap: 10 }}>
+          <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Delete personal data</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycle history, wellness check-ins, meals and reminder preferences. Your empty encrypted database remains ready for a fresh start.</Text>
+          <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: '#C96C78', borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: '#A44352', fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
       </ScrollView>
     </SafeAreaView>
