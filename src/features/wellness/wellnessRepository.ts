@@ -85,6 +85,6 @@ export async function addWater(db: SQLiteDatabase, amountMl: number, date = toLo
   const existing = await getWellnessForDate(db, date);
   const total = (existing?.water_ml ?? 0) + amountMl;
   if (total > 10000) throw new Error('Daily water total cannot exceed 10,000 ml.');
-  await saveWellness(db, { ...existing, date, waterMl: total });
+  await saveWellness(db, { date, mood: existing?.mood, energy: existing?.energy, stress: existing?.stress, waterMl: total, sleepMinutes: existing?.sleep_minutes, activityMinutes: existing?.activity_minutes, note: existing?.note });
   return total;
 }
