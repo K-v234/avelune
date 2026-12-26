@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 3;
+export const DATABASE_SCHEMA_VERSION = 4;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -41,7 +41,17 @@ export const INITIAL_SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_cycles_start_date ON cycles(start_date);
   CREATE INDEX IF NOT EXISTS idx_period_days_cycle_date ON period_days(cycle_id, date);
   CREATE INDEX IF NOT EXISTS idx_daily_wellness_date ON daily_wellness(date);
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '3')
+  CREATE TABLE IF NOT EXISTS meal_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    meal_type TEXT NOT NULL CHECK (meal_type IN ('breakfast', 'lunch', 'dinner', 'snack')),
+    description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 240),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
+
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '4')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -86,6 +96,19 @@ export const MIGRATIONS: Record<number, string> = {
     );
     CREATE INDEX IF NOT EXISTS idx_daily_wellness_date ON daily_wellness(date);
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '3')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  3: `
+    CREATE TABLE IF NOT EXISTS meal_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      meal_type TEXT NOT NULL CHECK (meal_type IN ('breakfast', 'lunch', 'dinner', 'snack')),
+      description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 240),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '4')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };
