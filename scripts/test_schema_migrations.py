@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Execute the app's actual SQLite schema and every supported upgrade path."""
+from pathlib import Path
+import re
+import sqlite3
+import unittest
+
+SCHEMA_PATH = Path(__file__).resolve().parents[1] / "src/database/schema.ts"
+SOURCE = SCHEMA_PATH.read_text(encoding="utf-8")
+INITIAL_MATCH = re.search(r"export const INITIAL_SCHEMA = `([\s\S]*?)`;", SOURCE)
+if not INITIAL_MATCH:
+    raise RuntimeError("Could not extract INITIAL_SCHEMA from schema.ts")
+INITIAL_SCHEMA = INITIAL_MATCH.group(1)
+MIGRATIONS = {
+    int(version): sql
+    for version, sql in re.findall(r"^\s*(\d+): `([\s\S]*?)`,?\s*$", SOURCE, re.MULTILINE)
+}
+CURRENT_VERSION_MATCH = re.search(r"export const DATABASE_SCHEMA_VERSION = (\d+);", SOURCE)
+if not CURRENT_VERSION_MATCH:
+    raise RuntimeError("Could not extract DATABASE_SCHEMA_VERSION")
+CURRENT_VERSION = int(CURRENT_VERSION_MATCH.group(1))
+
+
+class SchemaMigrationTests(unittest.TestCase):
+    def connect(self):
+        db = sqlite3.connect(":memory:")
+        db.execute("PRAGMA foreign_keys = ON")
+        return db
+
+    def apply_upgrade(self, starting_version):
+        db = self.connect()
+        if starting_version == 0:
+            db.executescript(INITIAL_SCHEMA)
+            db.execute(f"PRAGMA user_version = {CURRENT_VERSION}")
+            return db
+
+        # Recreate the historical v1-v3 database, retaining representative user data.
+        db.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
+        db.executescript(MIGRATIONS[1])
+        db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-01-01', 't', 't')")
+        db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (1, '2026-01-01', 'medium', 't')")
+        db.execute("INSERT INTO app_meta (key, value) VALUES ('schema_version', '2')")
+        if starting_version >= 2:
+            db.executescript(MIGRATIONS[2])
+            db.execute("INSERT INTO daily_wellness (date, water_ml, created_at, updated_at) VALUES ('2026-01-02', 500, 't', 't')")
+        if starting_version >= 3:
+            db.executescript(MIGRATIONS[3])
+            db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-01-02', 'breakfast', 'Oats', 't', 't')")
+        db.execute(f"PRAGMA user_version = {starting_version}")
+        for next_version in range(starting_version + 1, CURRENT_VERSION + 1):
+            self.assertIn(next_version - 1, MIGRATIONS)
+            db.executescript(MIGRATIONS[next_version - 1])
+            db.execute(f"PRAGMA user_version = {next_version}")
+        return db
+
+    def test_migration_chain_is_complete(self):
+        self.assertEqual(sorted(MIGRATIONS), list(range(1, CURRENT_VERSION)))
+        self.assertGreaterEqual(CURRENT_VERSION, 1)
+
+    def test_fresh_install_creates_all_tables_and_metadata(self):
+        db = self.apply_upgrade(0)
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertTrue({"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries"}.issubset(tables))
+        self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
+        self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_each_supported_upgrade_preserves_existing_rows(self):
+        for starting_version in range(1, CURRENT_VERSION):
+            with self.subTest(starting_version=starting_version):
+                db = self.apply_upgrade(starting_version)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM cycles").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days").fetchone()[0], 1)
+                if starting_version >= 2:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM daily_wellness").fetchone()[0], 1)
+                if starting_version >= 3:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM meal_entries").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
+                self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_database_constraints_and_foreign_keys_are_enforced(self):
+        db = self.apply_upgrade(0)
+        db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-02-01', 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (2, '2026-02-01', 'invalid', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO daily_wellness (date, energy, water_ml, created_at, updated_at) VALUES ('2026-02-01', 9, 0, 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-02-01', 'other', 'Tea', 't', 't')")
+        db.execute("DELETE FROM cycles WHERE id = 1")
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days WHERE cycle_id = 1").fetchone()[0], 0)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

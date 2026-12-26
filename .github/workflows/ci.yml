@@ -17,6 +17,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run SQLite schema and migration tests
+        run: python -m unittest scripts/test_schema_migrations.py -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
