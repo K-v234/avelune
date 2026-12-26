@@ -1,18 +1,32 @@
-import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
-import { daysBetween } from '@/lib/date';
+import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
 import { averageCycleLength, estimateNextPeriod, listCycles, listPeriodDays, type CycleRecord, type PeriodDayRecord } from '@/features/cycle/cycleRepository';
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function monthStart(value: string): string {
+  return value.slice(0, 7) + '-01';
+}
+
+function shiftMonth(value: string, amount: number): string {
+  const date = parseLocalDate(value);
+  return toLocalDate(new Date(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
+}
 
 export default function CalendarScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [days, setDays] = useState<Record<number, PeriodDayRecord[]>>({});
   const [loading, setLoading] = useState(true);
+  const today = toLocalDate(new Date());
+  const [month, setMonth] = useState(monthStart(today));
+  const [selectedDate, setSelectedDate] = useState(today);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -32,18 +46,66 @@ export default function CalendarScreen() {
 
   const average = averageCycleLength(cycles);
   const estimate = estimateNextPeriod(cycles);
+  const calendarCells = useMemo(() => {
+    const first = parseLocalDate(month);
+    const weekday = first.getUTCDay();
+    const start = addDays(month, -weekday);
+    return Array.from({ length: 42 }, (_, index) => addDays(start, index));
+  }, [month]);
+  const logged = useMemo(() => {
+    const result: Record<string, PeriodDayRecord> = {};
+    Object.values(days).flat().forEach(day => { result[day.date] = day; });
+    return result;
+  }, [days]);
+  const selectedFlow = logged[selectedDate]?.flow;
+  const monthLabel = parseLocalDate(month).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR HISTORY</Text>
         <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Cycle calendar</Text>
-        <Text style={{ color: colors.muted, lineHeight: 21 }}>A record of the dates you have logged. Predictions appear only after enough history is available.</Text>
+        <Text style={{ color: colors.muted, lineHeight: 21 }}>Explore your month and the dates you have logged. Predictions appear only after enough history is available.</Text>
+
+        <Card style={{ gap: 13 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable accessibilityLabel="Previous month" onPress={() => setMonth(value => shiftMonth(value, -1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>‹</Text></Pressable>
+            <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>{monthLabel}</Text>
+            <Pressable accessibilityLabel="Next month" onPress={() => setMonth(value => shiftMonth(value, 1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>›</Text></Pressable>
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            {weekdays.map(day => <Text key={day} style={{ flex: 1, textAlign: 'center', color: colors.muted, fontSize: 11, fontWeight: '700' }}>{day}</Text>)}
+          </View>
+          {Array.from({ length: 6 }, (_, week) => (
+            <View key={week} style={{ flexDirection: 'row' }}>
+              {calendarCells.slice(week * 7, week * 7 + 7).map(date => {
+                const inMonth = date.slice(0, 7) === month.slice(0, 7);
+                const isLogged = Boolean(logged[date]);
+                const isSelected = selectedDate === date;
+                const isPredicted = estimate?.date === date;
+                return (
+                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (isLogged ? ', period logged' : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, minHeight: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: isSelected ? colors.plum : 'transparent', opacity: inMonth ? 1 : 0.35 }}>
+                    <Text style={{ color: isSelected ? '#FFFFFF' : colors.ink, fontSize: 13, fontWeight: date === today ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
+                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: isLogged ? (isSelected ? '#FFFFFF' : colors.plum) : isPredicted ? (isSelected ? '#FFFFFF' : colors.rose) : 'transparent' }} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            <Text style={{ color: colors.muted, fontSize: 11 }}>● Logged period</Text>
+            <Text style={{ color: colors.rose, fontSize: 11 }}>● Estimate</Text>
+          </View>
+          <View style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 12, gap: 4 }}>
+            <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>{selectedDate}</Text>
+            <Text style={{ color: colors.ink, fontSize: 13 }}>{selectedFlow ? 'Recorded flow: ' + selectedFlow : estimate?.date === selectedDate ? 'Rough next-period estimate' : 'No period flow recorded for this date.'}</Text>
+          </View>
+        </Card>
 
         <Card style={{ backgroundColor: colors.lilac, gap: 8 }}>
           <Text style={{ color: colors.plum, fontWeight: '700' }}>PERSONAL CYCLE PATTERN</Text>
           <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>{average ? `About ${average} days` : 'Building your history'}</Text>
-          <Text style={{ color: colors.inkSoft, fontSize: 13, lineHeight: 20 }}>{average ? 'Average interval between your logged period starts.' : 'Log at least two period starts to calculate an average interval.'}</Text>
+          <Text style={{ color: colors.inkSoft, fontSize: 13, lineHeight: 20 }}>{average ? 'Median interval between your logged period starts.' : 'Log at least two period starts to calculate a personal interval.'}</Text>
           {estimate ? (
             <View style={{ marginTop: 8, padding: 13, borderRadius: 13, backgroundColor: '#FFFFFF99' }}>
               <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>ROUGH NEXT-PERIOD ESTIMATE</Text>
