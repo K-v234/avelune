@@ -17,6 +17,15 @@ appId: com.avelune.wellness
 - tapOn: "Profile"
 - scrollUntilVisible:
     element:
+      text: "Run encrypted backup self-test"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Run encrypted backup self-test"
+- assertVisible:
+    text: "Encrypted backup test passed"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
       text: "Doctor visit preparation"
     direction: DOWN
     timeout: 15000

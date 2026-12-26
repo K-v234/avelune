@@ -46,14 +46,14 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
-      - name: Compile Android debug APK
+      - name: Compile self-contained Android release APK
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: avelune-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: avelune-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -65,10 +65,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Download debug APK
+      - name: Download release APK
         uses: actions/download-artifact@v4
         with:
-          name: avelune-debug-apk
+          name: avelune-release-apk
           path: artifacts
       - name: Run app on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -79,7 +79,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            adb install artifacts/app-debug.apk
+            adb install artifacts/app-release.apk
             adb shell pm grant com.avelune.wellness android.permission.POST_NOTIFICATIONS || true
             curl -Ls "https://get.maestro.mobile.dev" | bash
             "$HOME/.maestro/bin/maestro" test .maestro

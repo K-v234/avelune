@@ -29,6 +29,7 @@ export default function InsightsScreen() {
       const days = await Promise.all(cycles.map(cycle => listPeriodDays(db, cycle.id)));
       setRecords(wellness);
       setMeals(recentMeals);
+      setSymptoms(recentSymptoms);
       setPeriodDates(days.flat().map(day => day.date));
     } catch {
       Alert.alert('Could not load', 'Your private wellness history could not be loaded.');

@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 import { File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
+import * as SQLite from 'expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { DATABASE_SCHEMA_VERSION } from '@/database/schema';
+import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from '@/database/schema';
 
 const EXPORT_ALIAS = 'avelune_export';
 const RESTORE_ALIAS = 'avelune_restore';
@@ -244,6 +245,146 @@ export async function deleteLocalEncryptedBackups(db: SQLiteDatabase): Promise<v
   for (const entry of directory.list()) {
     if (entry instanceof File && entry.name.toLowerCase().endsWith('.avlbackup')) {
       entry.delete();
+    }
+  }
+}
+
+
+/**
+ * Verifies SQLCipher export and restore against an isolated temporary database.
+ * It never reads, clears, or restores the user's live Avelune database.
+ */
+export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables: number }> {
+  assertNativePlatform();
+  if (operationInProgress) throw new Error('Another backup or restore operation is already running.');
+
+  const randomBytes = await Crypto.getRandomBytesAsync(16);
+  const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
+  const databaseName = `avelune-self-test-${Date.now()}-${random}.db`;
+  const generatedKeyBytes = await Crypto.getRandomBytesAsync(32);
+  const generatedKey = Array.from(generatedKeyBytes).map(value => value.toString(16).padStart(2, '0')).join('');
+  const backupPassphrase = Array.from(await Crypto.getRandomBytesAsync(24))
+    .map(value => value.toString(16).padStart(2, '0')).join('');
+
+  let scratch: SQLite.SQLiteDatabase | null = null;
+  let scratchPath: string | null = null;
+  let backupUri: string | null = null;
+
+  try {
+    scratch = await SQLite.openDatabaseAsync(databaseName);
+    scratchPath = scratch.databasePath;
+    if (!scratchPath) throw new Error('Could not create the temporary backup test database.');
+
+    await scratch.execAsync(`PRAGMA key = "x'${generatedKey}'";`);
+    await assertSQLCipher(scratch);
+    await scratch.execAsync(INITIAL_SCHEMA);
+    await scratch.execAsync(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION};`);
+
+    const now = new Date().toISOString();
+    await scratch.runAsync(
+      'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?)',
+      'Avelune backup self-test', now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)',
+      'self_test', 'round-trip-ok', now,
+    );
+    const cycle = await scratch.runAsync(
+      'INSERT INTO cycles (start_date, end_date, created_at, updated_at) VALUES (?, ?, ?, ?)',
+      '2026-01-01', '2026-01-04', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
+      cycle.lastInsertRowId, '2026-01-02', 'light', now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO daily_wellness (date, mood, energy, stress, water_ml, sleep_minutes, activity_minutes, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      '2026-01-02', 'good', 4, 2, 750, 480, 25, 'Self-test entry', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      '2026-01-02', 'breakfast', 'Self-test breakfast', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      '2026-01-02', 'cramps', 2, 'Self-test symptom', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO doctor_visit_notes (visit_date, clinician, reason, questions, notes, follow_up_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      '2026-01-03', 'Self-test clinician', 'Self-test reason', 'Self-test question', 'Self-test notes', '2026-02-03', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      'body', 'Self-test note', 'Self-test private library entry', now, now,
+    );
+
+    backupUri = await createEncryptedBackup(scratch, backupPassphrase);
+
+    // Remove all user tables, then place a sentinel row to prove a wrong key cannot replace data.
+    await scratch.withTransactionAsync(async () => {
+      for (const table of DELETE_ORDER) {
+        await scratch!.execAsync(`DELETE FROM main."${table}";`);
+      }
+      await scratch!.runAsync(
+        'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?)',
+        'Must survive a wrong passphrase', now,
+      );
+    });
+
+    let wrongPassphraseRejected = false;
+    try {
+      await restoreEncryptedBackup(scratch, backupUri, backupPassphrase + '-wrong');
+    } catch {
+      wrongPassphraseRejected = true;
+    }
+    if (!wrongPassphraseRejected) {
+      throw new Error('The encrypted backup accepted an incorrect passphrase.');
+    }
+    const sentinel = await scratch.getFirstAsync<{ display_name: string }>(
+      'SELECT display_name FROM profile WHERE id = 1',
+    );
+    if (sentinel?.display_name !== 'Must survive a wrong passphrase') {
+      throw new Error('The failed restore changed existing data. Do not use this backup implementation.');
+    }
+
+    await restoreEncryptedBackup(scratch, backupUri, backupPassphrase);
+
+    const restoredProfile = await scratch.getFirstAsync<{ display_name: string }>(
+      'SELECT display_name FROM profile WHERE id = 1',
+    );
+    if (restoredProfile?.display_name !== 'Avelune backup self-test') {
+      throw new Error('The encrypted restore did not restore the original profile.');
+    }
+
+    for (const table of RESTORE_ORDER.filter(name => name !== 'app_meta' && name !== 'app_settings')) {
+      const row = await scratch.getFirstAsync<{ count: number }>(
+        `SELECT COUNT(*) AS count FROM main."${table}"`,
+      );
+      if (row?.count !== 1) {
+        throw new Error(`The encrypted restore did not restore the expected ${table} row.`);
+      }
+    }
+    const setting = await scratch.getFirstAsync<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = 'self_test'",
+    );
+    if (setting?.value !== 'round-trip-ok') {
+      throw new Error('The encrypted restore did not restore app settings.');
+    }
+
+    return { restoredTables: RESTORE_ORDER.length };
+  } finally {
+    if (scratch) {
+      try { await scratch.closeAsync(); } catch { /* Continue cleanup of temporary files. */ }
+    }
+    if (backupUri) {
+      const backupFile = new File(backupUri);
+      if (backupFile.exists) backupFile.delete();
+    }
+    if (scratchPath) {
+      for (const suffix of ['', '-wal', '-shm']) {
+        const file = new File(scratchPath + suffix);
+        if (file.exists) file.delete();
+      }
     }
   }
 }

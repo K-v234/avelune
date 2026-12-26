@@ -10,7 +10,7 @@ import { getReminderConfig, saveReminderConfig } from '@/features/reminders/remi
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
-import { createEncryptedBackup, deleteLocalEncryptedBackups, pickEncryptedBackup, restoreEncryptedBackup } from '@/features/privacy/encryptedBackup';
+import { createEncryptedBackup, deleteLocalEncryptedBackups, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
@@ -24,6 +24,7 @@ export default function ProfileScreen() {
   const [backupPassphrase, setBackupPassphrase] = useState('');
   const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
+  const [backupSelfTestBusy, setBackupSelfTestBusy] = useState(false);
   const refresh = useCallback(async () => {
     const [config, profile] = await Promise.all([
       getReminderConfig(db),
@@ -98,6 +99,19 @@ export default function ProfileScreen() {
     }
   };
 
+  const runBackupSelfTest = async () => {
+    if (backupSelfTestBusy || backupBusy) return;
+    setBackupSelfTestBusy(true);
+    try {
+      const result = await verifyEncryptedBackupRoundTrip();
+      Alert.alert('Encrypted backup test passed', `SQLCipher exported and restored all ${result.restoredTables} user-data tables. An incorrect passphrase was rejected without changing the temporary database. Your real Avelune journal was not touched.`);
+    } catch (error) {
+      Alert.alert('Encrypted backup test failed', error instanceof Error ? error.message : 'The SQLCipher backup/restore self-test did not complete.');
+    } finally {
+      setBackupSelfTestBusy(false);
+    }
+  };
+
   const restoreBackup = async () => {
     if (backupBusy) return;
     if (backupPassphrase.length < 12) {
@@ -122,10 +136,20 @@ export default function ProfileScreen() {
                 await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
                 const restored = await getReminderConfig(db);
                 setReminders(restored);
-                try { await syncReminderNotifications(restored); } catch { /* Permission is managed by the device. */ }
+                let reminderWarning = false;
+                try {
+                  await syncReminderNotifications(restored);
+                } catch {
+                  reminderWarning = true;
+                }
                 setBackupPassphrase('');
                 setBackupPassphraseConfirm('');
-                Alert.alert('Restore complete', 'Your encrypted Avelune data has been restored on this device.');
+                Alert.alert(
+                  reminderWarning ? 'Data restored; reminders need attention' : 'Restore complete',
+                  reminderWarning
+                    ? 'Your encrypted journal was restored. Android could not reschedule the local reminders; review notification permission and switch your reminders on again in Profile.'
+                    : 'Your encrypted Avelune data has been restored on this device.',
+                );
               } catch (error) {
                 Alert.alert('Restore failed', error instanceof Error ? error.message : 'Your existing data has been kept. Please check the backup and passphrase.');
               } finally {
@@ -177,6 +201,7 @@ export default function ProfileScreen() {
           <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
           <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
+          {__DEV__ ? <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable> : null}
         </Card>
         <DoctorVisitCard />
         <PersonalLibraryCard />
