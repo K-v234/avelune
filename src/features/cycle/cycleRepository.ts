@@ -41,15 +41,19 @@ export async function startPeriod(db: SQLiteDatabase, startDate = today()): Prom
   );
   if (previous && startDate <= previous.start_date) throw new Error('A new period must start after the previous period.');
   const now = new Date().toISOString();
-  const result = await db.runAsync(
-    'INSERT INTO cycles (start_date, created_at, updated_at) VALUES (?, ?, ?)',
-    startDate, now, now,
-  );
-  await db.runAsync(
-    'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
-    result.lastInsertRowId, startDate, 'medium', now,
-  );
-  return result.lastInsertRowId;
+  let cycleId = 0;
+  await db.withTransactionAsync(async () => {
+    const result = await db.runAsync(
+      'INSERT INTO cycles (start_date, created_at, updated_at) VALUES (?, ?, ?)',
+      startDate, now, now,
+    );
+    cycleId = result.lastInsertRowId;
+    await db.runAsync(
+      'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
+      cycleId, startDate, 'medium', now,
+    );
+  });
+  return cycleId;
 }
 
 export async function logPeriodDay(db: SQLiteDatabase, cycleId: number, date: string, flow: FlowLevel): Promise<void> {
