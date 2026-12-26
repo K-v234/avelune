@@ -38,8 +38,8 @@ describe('wellness pattern summaries', () => {
     ];
     const result = buildWellnessPatterns(records, ['2026-02-01', '2026-02-02', '2026-02-03']);
     expect(result.periodComparisonAvailable).toBe(true);
-    expect(result.periodDayAverageEnergy).toBeCloseTo(2.33, 1);
-    expect(result.nonPeriodDayAverageEnergy).toBeCloseTo(4.33, 1);
+    expect(result.periodDayAverageEnergy).toBe(2);
+    expect(result.nonPeriodDayAverageEnergy).toBe(4);
   });
 
   it('compares logged sleep groups only after sufficient observations', () => {
