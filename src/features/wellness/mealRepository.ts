@@ -27,12 +27,12 @@ export async function addMeal(db: SQLiteDatabase, date: string, mealType: MealTy
   if (!clean) throw new Error('Describe what you ate.');
   if (clean.length > 240) throw new Error('Meal descriptions must be 240 characters or fewer.');
   const now = new Date().toISOString();
-  await withDatabaseLock(db, () => db.runAsync(('INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', date, mealType, clean, now, now));
+  await withDatabaseLock(db, () => db.runAsync('INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', date, mealType, clean, now, now));
 }
 
 export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid meal entry.');
-  await withDatabaseLock(db, () => db.runAsync(('DELETE FROM meal_entries WHERE id = ?', id));
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM meal_entries WHERE id = ?', id));
 }
 
 export async function listRecentMeals(db: SQLiteDatabase, limit = 12): Promise<MealEntry[]> {

@@ -31,7 +31,7 @@ export async function saveMoodCheckin(db: SQLiteDatabase, input: { date: string;
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Check-in notes must be 500 characters or fewer.');
   const now = new Date().toISOString();
-  await withDatabaseLock(db, () => db.runAsync((`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at)
+  await withDatabaseLock(db, () => db.runAsync(`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(date, slot) DO UPDATE SET mood = excluded.mood, energy = excluded.energy,
     stress = excluded.stress, note = excluded.note, updated_at = excluded.updated_at`,
@@ -39,5 +39,5 @@ export async function saveMoodCheckin(db: SQLiteDatabase, input: { date: string;
 }
 export async function deleteMoodCheckin(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid mood check-in.');
-  await withDatabaseLock(db, () => db.runAsync(('DELETE FROM mood_checkins WHERE id = ?', id));
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM mood_checkins WHERE id = ?', id));
 }
