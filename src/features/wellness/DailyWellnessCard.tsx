@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors } from '@/constants/theme';
+import type { LocalDate } from '@/lib/date';
 import { addWater, getWellnessForDate, saveWellness, type Mood } from '@/features/wellness/wellnessRepository';
 
 const moodOptions: { value: Mood; label: string }[] = [
@@ -30,7 +31,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const record = await getWellnessForDate(db, date);
+    const record = await getWellnessForDate(db, date as LocalDate);
     setMood(record?.mood ?? null);
     setEnergy(record?.energy == null ? '' : String(record.energy));
     setStress(record?.stress == null ? '' : String(record.stress));
@@ -57,7 +58,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
       if (sleep.trim() && sleepValue === null) throw new Error('Sleep must be whole minutes.');
       if (activity.trim() && activityValue === null) throw new Error('Activity must be whole minutes.');
       if (waterValue === null) throw new Error('Water must be a whole number of millilitres.');
-      await saveWellness(db, { date, mood, energy: energyValue, stress: stressValue, waterMl: waterValue, sleepMinutes: sleepValue, activityMinutes: activityValue, note });
+      await saveWellness(db, { date: date as LocalDate, mood, energy: energyValue, stress: stressValue, waterMl: waterValue, sleepMinutes: sleepValue, activityMinutes: activityValue, note });
       Alert.alert('Saved', 'Your wellness check-in is saved on this device.');
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Please try again.');
@@ -70,7 +71,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
     if (busy) return;
     setBusy(true);
     try {
-      const total = await addWater(db, amount, date);
+      const total = await addWater(db, amount, date as LocalDate);
       setWater(String(total));
     } catch (error) {
       Alert.alert('Could not add water', error instanceof Error ? error.message : 'Please try again.');
