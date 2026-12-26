@@ -50,7 +50,7 @@ export const INITIAL_SCHEMA = `
     updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles(end_date) WHERE end_date IS NULL;
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles((1)) WHERE end_date IS NULL;
 
   INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
@@ -113,7 +113,7 @@ export const MIGRATIONS: Record<number, string> = {
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
   4: `
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles(end_date) WHERE end_date IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles((1)) WHERE end_date IS NULL;
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
