@@ -1,24 +1,14 @@
 #!/usr/bin/env python3
-"""Execute the app's actual SQLite schema and every supported upgrade path."""
+"""Run the application's actual SQLite schema and every supported migration."""
 from pathlib import Path
 import re
 import sqlite3
 import unittest
 
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / "src/database/schema.ts"
-SOURCE = SCHEMA_PATH.read_text(encoding="utf-8")
-INITIAL_MATCH = re.search(r"export const INITIAL_SCHEMA = `([\s\S]*?)`;", SOURCE)
-if not INITIAL_MATCH:
-    raise RuntimeError("Could not extract INITIAL_SCHEMA from schema.ts")
-INITIAL_SCHEMA = INITIAL_MATCH.group(1)
-MIGRATIONS = {
-    int(version): sql
-    for version, sql in re.findall(r"^\s*(\d+): `([\s\S]*?)`,?\s*$", SOURCE, re.MULTILINE)
-}
-CURRENT_VERSION_MATCH = re.search(r"export const DATABASE_SCHEMA_VERSION = (\d+);", SOURCE)
-if not CURRENT_VERSION_MATCH:
-    raise RuntimeError("Could not extract DATABASE_SCHEMA_VERSION")
-CURRENT_VERSION = int(CURRENT_VERSION_MATCH.group(1))
+SOURCE = (Path(__file__).resolve().parents[1] / "src/database/schema.ts").read_text(encoding="utf-8")
+INITIAL_SCHEMA = re.search(r"export const INITIAL_SCHEMA = `([\s\S]*?)`;", SOURCE).group(1)
+MIGRATIONS = {int(v): sql for v, sql in re.findall(r"^\s*(\d+): `([\s\S]*?)`,?\s*$", SOURCE, re.MULTILINE)}
+CURRENT_VERSION = int(re.search(r"export const DATABASE_SCHEMA_VERSION = (\d+);", SOURCE).group(1))
 
 
 class SchemaMigrationTests(unittest.TestCase):
@@ -34,7 +24,6 @@ class SchemaMigrationTests(unittest.TestCase):
             db.execute(f"PRAGMA user_version = {CURRENT_VERSION}")
             return db
 
-        # Recreate the historical v1-v3 database, retaining representative user data.
         db.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
         db.executescript(MIGRATIONS[1])
         db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-01-01', 't', 't')")
@@ -46,6 +35,8 @@ class SchemaMigrationTests(unittest.TestCase):
         if starting_version >= 3:
             db.executescript(MIGRATIONS[3])
             db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-01-02', 'breakfast', 'Oats', 't', 't')")
+        if starting_version >= 5:
+            db.executescript(MIGRATIONS[4])
         db.execute(f"PRAGMA user_version = {starting_version}")
         for next_version in range(starting_version + 1, CURRENT_VERSION + 1):
             self.assertIn(next_version - 1, MIGRATIONS)
@@ -59,8 +50,11 @@ class SchemaMigrationTests(unittest.TestCase):
 
     def test_fresh_install_creates_all_tables_and_metadata(self):
         db = self.apply_upgrade(0)
-        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries"}.issubset(tables))
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertTrue({
+            "app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness",
+            "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries",
+        }.issubset(tables))
         self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
@@ -76,6 +70,22 @@ class SchemaMigrationTests(unittest.TestCase):
                     self.assertEqual(db.execute("SELECT COUNT(*) FROM meal_entries").fetchone()[0], 1)
                 self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_new_tables_enforce_types_lengths_and_dates_are_preserved(self):
+        db = self.apply_upgrade(0)
+        db.execute("INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 4, 'Pain before sleep', 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 2, 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'other', 8, 't', 't')")
+        db.execute("INSERT INTO doctor_visit_notes (visit_date, reason, questions, created_at, updated_at) VALUES ('2026-02-10', 'Discuss recurring symptoms', 'What should I track?', 't', 't')")
+        db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('cycle', 'My questions', 'Bring these questions to my next appointment.', 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('unknown', 'Invalid', 'Content', 't', 't')")
+        self.assertEqual(db.execute("SELECT symptom FROM symptom_entries").fetchone()[0], "cramps")
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM doctor_visit_notes").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0], 1)
+        self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
     def test_database_constraints_and_foreign_keys_are_enforced(self):
         db = self.apply_upgrade(0)

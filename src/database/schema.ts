@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 5;
+export const DATABASE_SCHEMA_VERSION = 6;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -51,8 +51,40 @@ export const INITIAL_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles((1)) WHERE end_date IS NULL;
+  CREATE TABLE IF NOT EXISTS symptom_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other')),
+    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(date, symptom)
+  );
+  CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
+  CREATE TABLE IF NOT EXISTS doctor_visit_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visit_date TEXT NOT NULL,
+    clinician TEXT CHECK (clinician IS NULL OR length(clinician) <= 120),
+    reason TEXT CHECK (reason IS NULL OR length(reason) <= 500),
+    questions TEXT CHECK (questions IS NULL OR length(questions) <= 2000),
+    notes TEXT CHECK (notes IS NULL OR length(notes) <= 4000),
+    follow_up_date TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_doctor_visit_date ON doctor_visit_notes(visit_date DESC, id DESC);
+  CREATE TABLE IF NOT EXISTS knowledge_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT NOT NULL CHECK (category IN ('body', 'cycle', 'wellness', 'questions', 'other')),
+    title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 100),
+    content TEXT NOT NULL CHECK (length(trim(content)) BETWEEN 1 AND 4000),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_knowledge_entries_updated ON knowledge_entries(updated_at DESC, id DESC);
 
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -115,6 +147,42 @@ export const MIGRATIONS: Record<number, string> = {
   4: `
     CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles((1)) WHERE end_date IS NULL;
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  5: `
+    CREATE TABLE IF NOT EXISTS symptom_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other')),
+      severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+      note TEXT CHECK (note IS NULL OR length(note) <= 500),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(date, symptom)
+    );
+    CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
+    CREATE TABLE IF NOT EXISTS doctor_visit_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visit_date TEXT NOT NULL,
+      clinician TEXT CHECK (clinician IS NULL OR length(clinician) <= 120),
+      reason TEXT CHECK (reason IS NULL OR length(reason) <= 500),
+      questions TEXT CHECK (questions IS NULL OR length(questions) <= 2000),
+      notes TEXT CHECK (notes IS NULL OR length(notes) <= 4000),
+      follow_up_date TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_doctor_visit_date ON doctor_visit_notes(visit_date DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS knowledge_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT NOT NULL CHECK (category IN ('body', 'cycle', 'wellness', 'questions', 'other')),
+      title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 100),
+      content TEXT NOT NULL CHECK (length(trim(content)) BETWEEN 1 AND 4000),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_knowledge_entries_updated ON knowledge_entries(updated_at DESC, id DESC);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };
