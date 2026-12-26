@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import { File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
-import * as SQLite from 'expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from '@/database/schema';
 
@@ -29,7 +28,7 @@ const RESTORE_ORDER: BackupTable[] = [
   'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins',
 ];
 const DELETE_ORDER: BackupTable[] = [
-  'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
+  'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
 ];
 
 let operationInProgress = false;
@@ -268,7 +267,8 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
   const backupPassphrase = Array.from(await Crypto.getRandomBytesAsync(24))
     .map(value => value.toString(16).padStart(2, '0')).join('');
 
-  let scratch: SQLite.SQLiteDatabase | null = null;
+  const SQLite = await import('expo-sqlite');
+  let scratch: SQLiteDatabase | null = null;
   let scratchPath: string | null = null;
   let backupUri: string | null = null;
 
