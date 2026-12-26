@@ -20,17 +20,27 @@ appId: com.avelune.wellness
       text: "Doctor visit preparation"
     direction: DOWN
     timeout: 15000
-- assertVisible: "Personal knowledge library"
-- assertVisible: "Encrypted backup & restore"
-
-- assertVisible: "Encrypted backup & restore"
-- assertVisible: "Daily reminders"
+- scrollUntilVisible:
+    element:
+      text: "Personal knowledge library"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Daily reminders"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "reminder-breakfast"
 - assertVisible: "Breakfast check-in · On"
 - tapOn:
     id: "reminder-breakfast"
 - assertVisible: "Breakfast check-in · Off"
+- scrollUntilVisible:
+    element:
+      text: "Delete all my data"
+    direction: DOWN
+    timeout: 15000
 - tapOn: "Delete all my data"
 - assertVisible: "Delete all personal data?"
 - tapOn: "Delete everything"

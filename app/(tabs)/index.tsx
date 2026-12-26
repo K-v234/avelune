@@ -7,7 +7,7 @@ import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { estimateNextPeriod, listCycles, type CycleRecord } from '@/features/cycle/cycleRepository';
 import { getWellnessForDate, type DailyWellness } from '@/features/wellness/wellnessRepository';
-import { toLocalDate, type LocalDate } from '@/lib/date';
+import { daysBetween, toLocalDate, type LocalDate } from '@/lib/date';
 
 const moodLabels: Record<string, string> = {
   great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', difficult: 'Difficult',
@@ -42,6 +42,7 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   const active = cycles.find(cycle => !cycle.end_date);
   const estimate = estimateNextPeriod(cycles);
+  const cycleDay = active ? daysBetween(active.start_date, today) + 1 : null;
   const hasCheckIn = Boolean(wellness && (
     wellness.mood || wellness.energy !== null || wellness.stress !== null ||
     wellness.water_ml > 0 || wellness.sleep_minutes !== null ||
@@ -63,6 +64,7 @@ export default function HomeScreen() {
           <Text style={{ color: colors.inkSoft, fontSize: 14, lineHeight: 21 }}>
             {active ? `Your latest period started on ${active.start_date}.` : estimate ? `Around ${estimate.date}, based on ${estimate.basedOn} recent cycle interval(s). This date may vary.` : 'Log at least two period starts to begin seeing a personal cycle estimate.'}
           </Text>
+          {cycleDay !== null ? <Text style={{ color: colors.plum, fontSize: 12, fontWeight: '700' }}>Cycle day {cycleDay}</Text> : null}
           <Pressable onPress={() => router.push('/(tabs)/calendar')} style={{ alignSelf: 'flex-start', paddingVertical: 7 }}>
             <Text style={{ color: colors.plum, fontSize: 13, fontWeight: '700' }}>Open cycle calendar →</Text>
           </Pressable>

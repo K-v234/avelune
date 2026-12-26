@@ -111,7 +111,7 @@ export default function ProfileScreen() {
       setBackupBusy(false);
       Alert.alert(
         'Replace this device’s Avelune data?',
-        `Restore "${selected.name}"? Your current profile, cycle records, wellness entries, meals and reminder settings will be replaced. A backup with the wrong passphrase or invalid contents will be rejected without changing your data.`,
+        `Restore "${selected.name}"? Your current profile, cycle and symptom records, wellness entries, meals, doctor visit notes, personal library notes and reminder settings will be replaced. A backup with the wrong passphrase or invalid contents will be rejected without changing your data.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Restore backup', style: 'destructive', onPress: () => {
