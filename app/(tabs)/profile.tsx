@@ -136,7 +136,7 @@ export default function ProfileScreen() {
     }
   };
 
-  const confirmDelete = () => Alert.alert('Delete all personal data?', 'This permanently deletes your profile, cycle history, wellness entries, meals and reminder preferences from this device. This cannot be undone.', [
+  const confirmDelete = () => Alert.alert('Delete all personal data?', 'This permanently deletes your profile, cycle and symptom history, wellness entries, meals, doctor visit notes, personal library notes and reminder preferences from this device. This cannot be undone.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete everything', style: 'destructive', onPress: () => {
       void (async () => {
@@ -166,7 +166,7 @@ export default function ProfileScreen() {
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Encrypted backup & restore</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Create a password-protected SQLCipher backup that you can save outside this phone. Restore it on this or another Avelune install. Use a passphrase of 12–128 characters and keep it separate from the backup file.</Text>
-          <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup / restore passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
           <TextInput value={backupPassphraseConfirm} onChangeText={setBackupPassphraseConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Confirm backup passphrase" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
           <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
           <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
@@ -192,7 +192,7 @@ export default function ProfileScreen() {
         </Card>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Delete personal data</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycle history, wellness check-ins, meals and reminder preferences. Your empty encrypted database remains ready for a fresh start.</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your empty encrypted database remains ready for a fresh start.</Text>
           <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: '#C96C78', borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: '#A44352', fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
       </ScrollView>
