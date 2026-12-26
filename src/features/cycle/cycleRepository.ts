@@ -1,6 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
 
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
 export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy';
 export interface CycleRecord {
   id: number;
@@ -81,14 +87,7 @@ export async function endPeriod(db: SQLiteDatabase, cycleId: number, endDate = t
   if (cycle.end_date) throw new Error('This period has already ended.');
   if (endDate < cycle.start_date) throw new Error('End date cannot be before the start date.');
   const now = new Date().toISOString();
-  await db.withTransactionAsync(async () => {
-    await db.runAsync('UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ?', endDate, now, cycleId);
-    await db.runAsync(
-      `INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, 'medium', ?)
-       ON CONFLICT(date) DO NOTHING`,
-      cycleId, endDate, now,
-    );
-  });
+  await db.runAsync('UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ?', endDate, now, cycleId);
 }
 
 export function averageCycleLength(cycles: CycleRecord[]): number | null {
@@ -99,7 +98,7 @@ export function averageCycleLength(cycles: CycleRecord[]): number | null {
     if (days >= 15 && days <= 60) lengths.push(days);
   }
   if (!lengths.length) return null;
-  return Math.round(lengths.reduce((sum, value) => sum + value, 0) / lengths.length);
+  return Math.round(median(lengths));
 }
 
 export function estimateNextPeriod(cycles: CycleRecord[]): { date: string; cycleLength: number; basedOn: number } | null {
@@ -112,6 +111,6 @@ export function estimateNextPeriod(cycles: CycleRecord[]): { date: string; cycle
   }
   if (!intervals.length) return null;
   const recent = intervals.slice(-6);
-  const length = Math.round(recent.reduce((sum, n) => sum + n, 0) / recent.length);
+  const length = Math.round(median(recent));
   return { date: addDays(completeStarts[completeStarts.length - 1].start_date, length), cycleLength: length, basedOn: recent.length };
 }
