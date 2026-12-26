@@ -11,9 +11,9 @@ function record(date: string, values: Partial<DailyWellness> = {}): DailyWellnes
 describe('What Changed comparisons', () => {
   it('compares calendar windows and returns changes in averages', () => {
     const previous = [
-      record('2026-11-28', { energy: 2, sleep_minutes: 360, water_ml: 600 }),
-      record('2026-11-29', { energy: 3, sleep_minutes: 420, water_ml: 700 }),
-      record('2026-11-30', { energy: 2, sleep_minutes: 390, water_ml: 800 }),
+      record('2026-10-28', { energy: 2, sleep_minutes: 360, water_ml: 600 }),
+      record('2026-10-29', { energy: 3, sleep_minutes: 420, water_ml: 700 }),
+      record('2026-10-30', { energy: 2, sleep_minutes: 390, water_ml: 800 }),
     ];
     const current = [
       record('2026-12-24', { energy: 4, sleep_minutes: 480, water_ml: 1000 }),

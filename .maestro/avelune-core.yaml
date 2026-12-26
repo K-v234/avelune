@@ -6,15 +6,31 @@ appId: com.avelune.wellness
 - tapOn: "I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool."
 - tapOn: "Continue"
 - assertVisible: "Hello there"
+- tapOn: "Track"
+- scrollUntilVisible:
+    element:
+      text: "Body journal · symptoms"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Save symptom entry"
+- assertVisible: "Cramps · 3/5"
 - tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      text: "Doctor visit preparation"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Personal knowledge library"
+- assertVisible: "Encrypted backup & restore"
+
 - assertVisible: "Encrypted backup & restore"
 - assertVisible: "Daily reminders"
 - tapOn:
     id: "reminder-breakfast"
-- assertVisible: "Breakfast · On"
+- assertVisible: "Breakfast check-in · On"
 - tapOn:
     id: "reminder-breakfast"
-- assertVisible: "Breakfast · Off"
+- assertVisible: "Breakfast check-in · Off"
 - tapOn: "Delete all my data"
 - assertVisible: "Delete all personal data?"
 - tapOn: "Delete everything"
