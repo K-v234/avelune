@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
-import { getReminderConfig, saveReminderConfig } from '@/features/reminders/reminderRepository';
+import { getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
 import { getGentleMode, saveGentleMode } from '@/features/reminders/gentleModeRepository';
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
@@ -18,6 +18,7 @@ import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 export default function ProfileScreen() {
   const db = useSQLiteContext();
   const [reminders, setReminders] = useState<ReminderConfig[]>(DEFAULT_REMINDERS);
+  const [reminderConfigRecovered, setReminderConfigRecovered] = useState(false);
   const [gentleMode, setGentleMode] = useState(false);
   const [gentleBusy, setGentleBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -29,12 +30,13 @@ export default function ProfileScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupSelfTestBusy, setBackupSelfTestBusy] = useState(false);
   const refresh = useCallback(async () => {
-    const [config, profile, gentle] = await Promise.all([
-      getReminderConfig(db),
+    const [reminderState, profile, gentle] = await Promise.all([
+      getReminderConfigState(db),
       db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
       getGentleMode(db),
     ]);
-    setReminders(config);
+    setReminders(reminderState.config);
+    setReminderConfigRecovered(reminderState.recoveredFromInvalidData);
     setDisplayName(profile?.display_name ?? '');
     setGentleMode(gentle);
   }, [db]);
@@ -58,6 +60,7 @@ export default function ProfileScreen() {
         throw error;
       }
       setReminders(next);
+      setReminderConfigRecovered(false);
     } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
     finally { setBusyId(null); }
   };
@@ -158,11 +161,13 @@ export default function ProfileScreen() {
               setBackupBusy(true);
               try {
                 await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
-                const [restored, restoredGentleMode] = await Promise.all([
-                  getReminderConfig(db),
+                const [restoredReminderState, restoredGentleMode] = await Promise.all([
+                  getReminderConfigState(db),
                   getGentleMode(db),
                 ]);
+                const restored = restoredReminderState.config;
                 setReminders(restored);
+                setReminderConfigRecovered(restoredReminderState.recoveredFromInvalidData);
                 setGentleMode(restoredGentleMode);
                 let reminderWarning = false;
                 try {
@@ -256,6 +261,7 @@ export default function ProfileScreen() {
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
+          {reminderConfigRecovered ? <Text accessibilityRole="alert" style={{ color: '#9A5B32', fontSize: 12, lineHeight: 18 }}>A saved reminder preference could not be read. Defaults are shown and have not been saved over your original setting. Change a reminder to save a fresh configuration.</Text> : null}
           {reminders.map((item, index) => (
             <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label} · {item.enabled ? 'On' : 'Off'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
