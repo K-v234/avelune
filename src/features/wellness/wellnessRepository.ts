@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { parseLocalDate, toLocalDate } from '@/lib/date';
+import { withSerializedTransaction } from '@/database/transactions';
 
 export type Mood = 'great' | 'good' | 'okay' | 'low' | 'difficult';
 
@@ -93,12 +94,12 @@ export async function saveWellness(db: SQLiteDatabase, input: WellnessInput): Pr
   validateWater(waterMl);
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Notes must be 500 characters or fewer.');
-  await upsertWellness(db, {
+  await withSerializedTransaction(db, () => upsertWellness(db, {
     ...input,
     date,
     waterMl,
     note,
-  });
+  }));
 }
 
 /**
@@ -112,14 +113,14 @@ export async function addWater(db: SQLiteDatabase, amountMl: number, date = toLo
   }
 
   let total = 0;
-  await db.withExclusiveTransactionAsync(async txn => {
-    const existing = await txn.getFirstAsync<DailyWellness>(
+  await withSerializedTransaction(db, async () => {
+    const existing = await db.getFirstAsync<DailyWellness>(
       'SELECT * FROM daily_wellness WHERE date = ?',
       date,
     );
     total = (existing?.water_ml ?? 0) + amountMl;
     validateWater(total);
-    await upsertWellness(txn, {
+    await upsertWellness(db, {
       date,
       mood: existing?.mood,
       energy: existing?.energy,

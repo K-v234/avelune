@@ -4,9 +4,9 @@ import { addWater, saveWellness, type DailyWellness } from '../wellnessRepositor
 function database(existing: DailyWellness | null = null) {
   const runAsync = jest.fn().mockResolvedValue({ changes: 1, lastInsertRowId: 1 });
   const getFirstAsync = jest.fn().mockResolvedValue(existing);
-  const withExclusiveTransactionAsync = jest.fn(async (task: (txn: any) => Promise<void>) => task({ runAsync, getFirstAsync }));
+  const withTransactionAsync = jest.fn(async (task: () => Promise<void>) => task());
   return {
-    db: { runAsync, getFirstAsync, withExclusiveTransactionAsync } as unknown as SQLiteDatabase,
+    db: { runAsync, getFirstAsync, withTransactionAsync } as unknown as SQLiteDatabase,
     runAsync, getFirstAsync, withExclusiveTransactionAsync,
   };
 }
@@ -40,7 +40,7 @@ describe('daily wellness repository', () => {
     };
     const { db, runAsync, getFirstAsync, withExclusiveTransactionAsync } = database(existing);
     expect(await addWater(db, 250, '2026-01-01')).toBe(750);
-    expect(withExclusiveTransactionAsync).toHaveBeenCalledTimes(1);
+    expect(withTransactionAsync).toHaveBeenCalledTimes(1);
     expect(getFirstAsync).toHaveBeenCalledWith('SELECT * FROM daily_wellness WHERE date = ?', '2026-01-01');
     const args = runAsync.mock.calls[0];
     expect(args[1]).toBe('2026-01-01');

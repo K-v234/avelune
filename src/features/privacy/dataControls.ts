@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { withSerializedTransaction } from '@/database/transactions';
 
 const PERSONAL_DATA_TABLES = [
   'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness',
@@ -8,11 +9,11 @@ const PERSONAL_DATA_TABLES = [
 /** Clears every user-entered record, verifies the tables are empty, and truncates the WAL. */
 export async function deleteAllPersonalData(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA secure_delete = ON;');
-  await db.withExclusiveTransactionAsync(async txn => {
+  await withSerializedTransaction(db, async () => {
     for (const table of PERSONAL_DATA_TABLES) {
-      await txn.runAsync('DELETE FROM "' + table + '";');
+      await db.runAsync('DELETE FROM "' + table + '";');
     }
-    const remaining = await txn.getFirstAsync<{ remaining: number }>(
+    const remaining = await db.getFirstAsync<{ remaining: number }>(
       'SELECT ' + PERSONAL_DATA_TABLES.map(table => '(SELECT COUNT(*) FROM "' + table + '")').join(' + ') + ' AS remaining',
     );
     if (!remaining || remaining.remaining !== 0) {

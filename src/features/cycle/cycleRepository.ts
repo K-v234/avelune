@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
+import { withSerializedTransaction } from '@/database/transactions';
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -44,21 +45,21 @@ export async function startPeriod(db: SQLiteDatabase, startDate = today(), initi
   const now = new Date().toISOString();
   let cycleId = 0;
 
-  await db.withExclusiveTransactionAsync(async txn => {
-    const active = await txn.getFirstAsync<{ id: number }>('SELECT id FROM cycles WHERE end_date IS NULL LIMIT 1');
+  await withSerializedTransaction(db, async () => {
+    const active = await db.getFirstAsync<{ id: number }>('SELECT id FROM cycles WHERE end_date IS NULL LIMIT 1');
     if (active) throw new Error('There is already an active period. End it before starting another.');
-    const previous = await txn.getFirstAsync<{ start_date: string; end_date: string | null }>(
+    const previous = await db.getFirstAsync<{ start_date: string; end_date: string | null }>(
       'SELECT start_date, end_date FROM cycles ORDER BY start_date DESC LIMIT 1',
     );
     if (previous && startDate <= previous.start_date) throw new Error('A new period must start after the previous period.');
     if (previous?.end_date && startDate <= previous.end_date) throw new Error('A new period cannot overlap the previous period.');
 
-    const result = await txn.runAsync(
+    const result = await db.runAsync(
       'INSERT INTO cycles (start_date, created_at, updated_at) VALUES (?, ?, ?)',
       startDate, now, now,
     );
     cycleId = result.lastInsertRowId;
-    await txn.runAsync(
+    await db.runAsync(
       'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
       cycleId, startDate, initialFlow, now,
     );
@@ -71,13 +72,13 @@ export async function logPeriodDay(db: SQLiteDatabase, cycleId: number, date: st
   if (date > today()) throw new Error('A period day cannot be in the future.');
   if (!['spotting', 'light', 'medium', 'heavy'].includes(flow)) throw new Error('Choose a valid flow level.');
 
-  await db.withExclusiveTransactionAsync(async txn => {
-    const cycle = await txn.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
+  await withSerializedTransaction(db, async () => {
+    const cycle = await db.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
     if (!cycle) throw new Error('Cycle not found.');
     if (date < cycle.start_date || (cycle.end_date && date > cycle.end_date)) throw new Error('Date is outside this period.');
-    const existingDay = await txn.getFirstAsync<{ cycle_id: number }>('SELECT cycle_id FROM period_days WHERE date = ?', date);
+    const existingDay = await db.getFirstAsync<{ cycle_id: number }>('SELECT cycle_id FROM period_days WHERE date = ?', date);
     if (existingDay && existingDay.cycle_id !== cycleId) throw new Error('This date is already recorded in another period.');
-    await txn.runAsync(
+    await db.runAsync(
       `INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(date) DO UPDATE SET flow = excluded.flow`,
       cycleId, date, flow, new Date().toISOString(),
@@ -89,19 +90,19 @@ export async function endPeriod(db: SQLiteDatabase, cycleId: number, endDate = t
   parseLocalDate(endDate);
   if (endDate > today()) throw new Error('A period cannot end in the future.');
 
-  await db.withExclusiveTransactionAsync(async txn => {
-    const cycle = await txn.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
+  await withSerializedTransaction(db, async () => {
+    const cycle = await db.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
     if (!cycle) throw new Error('Cycle not found.');
     if (cycle.end_date) throw new Error('This period has already ended.');
     if (endDate < cycle.start_date) throw new Error('End date cannot be before the start date.');
-    const lastLoggedDay = await txn.getFirstAsync<{ date: string | null }>(
+    const lastLoggedDay = await db.getFirstAsync<{ date: string | null }>(
       'SELECT MAX(date) AS date FROM period_days WHERE cycle_id = ?',
       cycleId,
     );
     if (lastLoggedDay?.date && endDate < lastLoggedDay.date) {
       throw new Error('End date cannot be before the last logged period day.');
     }
-    const result = await txn.runAsync(
+    const result = await db.runAsync(
       'UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ? AND end_date IS NULL',
       endDate, new Date().toISOString(), cycleId,
     );

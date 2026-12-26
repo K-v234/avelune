@@ -1,20 +1,18 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { deleteAllPersonalData } from '../dataControls';
+import { withDatabaseLock } from '@/database/transactions';
 
 function database(remaining = 0, busy = 0) {
   const calls: string[] = [];
   const db = {
     execAsync: async (sql: string) => { calls.push(sql); },
-    withExclusiveTransactionAsync: async (task: (txn: any) => Promise<void>) => {
+    withTransactionAsync: async (task: () => Promise<void>) => {
       calls.push('BEGIN');
-      const txn = {
-        runAsync: async (sql: string) => { calls.push(sql); return { changes: 1 }; },
-        getFirstAsync: async (sql: string) => { calls.push(sql); return { remaining }; },
-      };
-      try { await task(txn); calls.push('COMMIT'); }
+      try { await task(); calls.push('COMMIT'); }
       catch (error) { calls.push('ROLLBACK'); throw error; }
     },
-    getFirstAsync: async (sql: string) => { calls.push(sql); return { busy }; },
+    runAsync: async (sql: string) => { calls.push(sql); return { changes: 1 }; },
+    getFirstAsync: async (sql: string) => { calls.push(sql); if (sql.includes('wal_checkpoint')) return { busy }; return { remaining }; },
   } as unknown as SQLiteDatabase;
   return { db, calls };
 }
