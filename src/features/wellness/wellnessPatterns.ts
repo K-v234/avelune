@@ -1,4 +1,5 @@
 import type { DailyWellness, Mood } from '@/features/wellness/wellnessRepository';
+import { addDays, parseLocalDate } from '@/lib/date';
 
 const moodOrder: Mood[] = ['great', 'good', 'okay', 'low', 'difficult'];
 
@@ -44,5 +45,49 @@ export function buildWellnessPatterns(records: DailyWellness[], periodDates: str
     periodDayAverageEnergy: periodEnergy.length >= 3 ? mean(periodEnergy) : null,
     nonPeriodDayAverageEnergy: nonPeriodEnergy.length >= 3 ? mean(nonPeriodEnergy) : null,
     periodComparisonAvailable: periodEnergy.length >= 3 && nonPeriodEnergy.length >= 3,
+  };
+}
+
+
+export interface WellnessChange {
+  previous: number;
+  current: number;
+  difference: number;
+}
+
+export interface WellnessChanges {
+  energy: WellnessChange | null;
+  stress: WellnessChange | null;
+  sleepMinutes: WellnessChange | null;
+  activityMinutes: WellnessChange | null;
+  waterMl: WellnessChange | null;
+}
+
+/** Compare two calendar windows; each side needs at least three real observations. */
+export function buildWellnessChanges(records: DailyWellness[], referenceDate: string): WellnessChanges {
+  parseLocalDate(referenceDate);
+  const currentStart = addDays(referenceDate, -29);
+  const previousStart = addDays(referenceDate, -59);
+  const previousEnd = addDays(referenceDate, -30);
+  const current = records.filter(record => record.date >= currentStart && record.date <= referenceDate);
+  const previous = records.filter(record => record.date >= previousStart && record.date <= previousEnd);
+
+  function compare(select: (record: DailyWellness) => number | null | undefined): WellnessChange | null {
+    const before = previous.map(select).filter((value): value is number => value != null);
+    const now = current.map(select).filter((value): value is number => value != null);
+    if (before.length < 3 || now.length < 3) return null;
+    const previousAverage = before.reduce((sum, value) => sum + value, 0) / before.length;
+    const currentAverage = now.reduce((sum, value) => sum + value, 0) / now.length;
+    const previousRounded = Number(previousAverage.toFixed(1));
+    const currentRounded = Number(currentAverage.toFixed(1));
+    return { previous: previousRounded, current: currentRounded, difference: Number((currentRounded - previousRounded).toFixed(1)) };
+  }
+
+  return {
+    energy: compare(record => record.energy),
+    stress: compare(record => record.stress),
+    sleepMinutes: compare(record => record.sleep_minutes),
+    activityMinutes: compare(record => record.activity_minutes),
+    waterMl: compare(record => record.water_ml > 0 ? record.water_ml : null),
   };
 }

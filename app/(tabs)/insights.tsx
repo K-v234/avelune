@@ -6,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { listWellness, type DailyWellness } from '@/features/wellness/wellnessRepository';
-import { buildWellnessPatterns } from '@/features/wellness/wellnessPatterns';
+import { buildWellnessChanges, buildWellnessPatterns } from '@/features/wellness/wellnessPatterns';
+import { listRecentSymptoms, type SymptomEntry, SYMPTOM_LABELS } from '@/features/symptoms/symptomRepository';
+import { toLocalDate } from '@/lib/date';
 import { listRecentMeals, type MealEntry } from '@/features/wellness/mealRepository';
 import { listCycles, listPeriodDays } from '@/features/cycle/cycleRepository';
 
@@ -17,12 +19,13 @@ export default function InsightsScreen() {
   const [records, setRecords] = useState<DailyWellness[]>([]);
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const [periodDates, setPeriodDates] = useState<string[]>([]);
+  const [symptoms, setSymptoms] = useState<SymptomEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [wellness, recentMeals, cycles] = await Promise.all([listWellness(db, 30), listRecentMeals(db, 12), listCycles(db)]);
+      const [wellness, recentMeals, cycles, recentSymptoms] = await Promise.all([listWellness(db, 60), listRecentMeals(db, 12), listCycles(db), listRecentSymptoms(db, 30)]);
       const days = await Promise.all(cycles.map(cycle => listPeriodDays(db, cycle.id)));
       setRecords(wellness);
       setMeals(recentMeals);
@@ -33,7 +36,8 @@ export default function InsightsScreen() {
   }, [db]);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
-  const patterns = useMemo(() => buildWellnessPatterns(records, periodDates), [records, periodDates]);
+  const patterns = useMemo(() => buildWellnessPatterns(records.slice(0, 30), periodDates), [records, periodDates]);
+  const changes = useMemo(() => buildWellnessChanges(records, toLocalDate(new Date())), [records]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -61,6 +65,29 @@ export default function InsightsScreen() {
               </Card>)}
             </View>
             <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>What changed?</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>Last 30 calendar days compared with the previous 30 days. A comparison appears only when each window has at least three recorded values.</Text>
+              {([
+                { label: 'Energy', change: changes.energy, suffix: ' / 5' },
+                { label: 'Stress', change: changes.stress, suffix: ' / 5' },
+                { label: 'Sleep', change: changes.sleepMinutes, suffix: ' min' },
+                { label: 'Activity', change: changes.activityMinutes, suffix: ' min' },
+                { label: 'Water', change: changes.waterMl, suffix: ' ml' },
+              ]).filter(item => item.change !== null).map(item => {
+                const change = item.change!;
+                const sign = change.difference > 0 ? '+' : '';
+                return (
+                  <View key={item.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 5 }}>
+                    <Text style={{ color: colors.ink, fontSize: 13 }}>{item.label}</Text>
+                    <Text style={{ color: colors.plum, fontSize: 13, fontWeight: '700' }}>{sign}{change.difference}{item.suffix} · now {change.current}{item.suffix}</Text>
+                  </View>
+                );
+              })}
+              {!changes.energy && !changes.stress && !changes.sleepMinutes && !changes.activityMinutes && !changes.waterMl
+                ? <Text style={{ color: colors.muted, fontSize: 13 }}>Keep recording your values. There are not yet enough entries in both 30-day windows to compare them fairly.</Text>
+                : null}
+            </Card>
+            <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Mood overview</Text>
               {patterns.mostLoggedMood ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Most frequently logged: {moodLabels[patterns.mostLoggedMood]}.</Text> : <Text style={{ color: colors.muted, fontSize: 13 }}>No mood entries yet.</Text>}
               {(['great', 'good', 'okay', 'low', 'difficult'] as const).map(mood => <View key={mood} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 }}>
@@ -74,6 +101,15 @@ export default function InsightsScreen() {
             <Card style={{ gap: 8 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your observations</Text>
               {patterns.stressSleepComparisonAvailable ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Average logged sleep on higher-stress days (4–5): {(patterns.highStressSleepMinutes! / 60).toFixed(1)} hours. On lower-stress days (1–3): {(patterns.lowerStressSleepMinutes! / 60).toFixed(1)} hours. This is a descriptive comparison, not evidence that one causes the other.</Text> : <Text style={{ color: colors.muted, fontSize: 13 }}>A stress-and-sleep comparison will appear after at least three days with both values in each stress group.</Text>}
+            </Card>
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent body journal</Text>
+              {symptoms.length ? symptoms.map(item => (
+                <View key={item.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, gap: 3 }}>
+                  <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>{item.date} · {SYMPTOM_LABELS[item.symptom]} · {item.severity}/5</Text>
+                  {item.note ? <Text style={{ color: colors.ink, fontSize: 12 }}>{item.note}</Text> : null}
+                </View>
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Symptoms you record in Track will appear here.</Text>}
             </Card>
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent meals</Text>
