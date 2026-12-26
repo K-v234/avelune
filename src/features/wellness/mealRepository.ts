@@ -33,3 +33,8 @@ export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<void> 
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid meal entry.');
   await db.runAsync('DELETE FROM meal_entries WHERE id = ?', id);
 }
+
+export async function listRecentMeals(db: SQLiteDatabase, limit = 12): Promise<MealEntry[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Meal history limit must be between 1 and 100.');
+  return db.getAllAsync<MealEntry>('SELECT * FROM meal_entries ORDER BY date DESC, id DESC LIMIT ?', limit);
+}
