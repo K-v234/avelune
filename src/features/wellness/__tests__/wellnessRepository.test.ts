@@ -7,7 +7,7 @@ function database(existing: DailyWellness | null = null) {
   const withTransactionAsync = jest.fn(async (task: () => Promise<void>) => task());
   return {
     db: { runAsync, getFirstAsync, withTransactionAsync } as unknown as SQLiteDatabase,
-    runAsync, getFirstAsync, withExclusiveTransactionAsync,
+    runAsync, getFirstAsync, withTransactionAsync,
   };
 }
 
@@ -32,13 +32,13 @@ describe('daily wellness repository', () => {
     expect(runAsync).not.toHaveBeenCalled();
   });
 
-  it('preserves other wellness fields when adding water inside an exclusive transaction', async () => {
+  it('preserves other wellness fields when adding water inside a serialized transaction', async () => {
     const existing: DailyWellness = {
       date: '2026-01-01', mood: 'good', energy: 4, stress: 2, water_ml: 500,
       sleep_minutes: 450, activity_minutes: 35, note: 'Walked today',
       created_at: '2026-01-01T08:00:00.000Z', updated_at: '2026-01-01T08:00:00.000Z',
     };
-    const { db, runAsync, getFirstAsync, withExclusiveTransactionAsync } = database(existing);
+    const { db, runAsync, getFirstAsync, withTransactionAsync } = database(existing);
     expect(await addWater(db, 250, '2026-01-01')).toBe(750);
     expect(withTransactionAsync).toHaveBeenCalledTimes(1);
     expect(getFirstAsync).toHaveBeenCalledWith('SELECT * FROM daily_wellness WHERE date = ?', '2026-01-01');

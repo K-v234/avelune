@@ -1,6 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { deleteAllPersonalData } from '../dataControls';
-import { withDatabaseLock } from '@/database/transactions';
 
 function database(remaining = 0, busy = 0) {
   const calls: string[] = [];
