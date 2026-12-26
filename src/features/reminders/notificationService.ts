@@ -32,7 +32,7 @@ async function restorePreviousSchedule(previous: ScheduledReminder[]): Promise<v
   for (const item of previous) {
     await Notifications.scheduleNotificationAsync({
       identifier: item.identifier,
-      content: item.content,
+      content: { ...item.content, badge: item.content.badge ?? undefined },
       trigger: item.trigger as Notifications.NotificationTriggerInput,
     });
   }
