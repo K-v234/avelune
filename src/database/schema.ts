@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 6;
+export const DATABASE_SCHEMA_VERSION = 7
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -83,8 +83,20 @@ export const INITIAL_SCHEMA = `
     updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_knowledge_entries_updated ON knowledge_entries(updated_at DESC, id DESC);
-
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
+  CREATE TABLE IF NOT EXISTS mood_checkins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    slot TEXT NOT NULL CHECK (slot IN ('morning', 'afternoon', 'evening', 'night')),
+    mood TEXT NOT NULL CHECK (mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+    energy INTEGER CHECK (energy IS NULL OR energy BETWEEN 1 AND 5),
+    stress INTEGER CHECK (stress IS NULL OR stress BETWEEN 1 AND 5),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(date, slot)
+  );
+  CREATE INDEX IF NOT EXISTS idx_mood_checkins_date_slot ON mood_checkins(date, slot);
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -185,4 +197,22 @@ export const MIGRATIONS: Record<number, string> = {
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '6')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
+  6: `
+    CREATE TABLE IF NOT EXISTS mood_checkins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      slot TEXT NOT NULL CHECK (slot IN ('morning', 'afternoon', 'evening', 'night')),
+      mood TEXT NOT NULL CHECK (mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+      energy INTEGER CHECK (energy IS NULL OR energy BETWEEN 1 AND 5),
+      stress INTEGER CHECK (stress IS NULL OR stress BETWEEN 1 AND 5),
+      note TEXT CHECK (note IS NULL OR length(note) <= 500),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(date, slot)
+    );
+    CREATE INDEX IF NOT EXISTS idx_mood_checkins_date_slot ON mood_checkins(date, slot);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+
 };
