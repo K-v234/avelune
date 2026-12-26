@@ -1,0 +1,35 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { parseLocalDate, toLocalDate } from '@/lib/date';
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export interface MealEntry {
+  id: number;
+  date: string;
+  meal_type: MealType;
+  description: string;
+  created_at: string;
+  updated_at: string;
+}
+
+const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+export async function listMealsForDate(db: SQLiteDatabase, date: string): Promise<MealEntry[]> {
+  parseLocalDate(date);
+  return db.getAllAsync<MealEntry>('SELECT * FROM meal_entries WHERE date = ? ORDER BY id DESC', date);
+}
+
+export async function addMeal(db: SQLiteDatabase, date: string, mealType: MealType, description: string): Promise<void> {
+  parseLocalDate(date);
+  if (date > toLocalDate(new Date())) throw new Error('Meals cannot be dated in the future.');
+  if (!mealTypes.includes(mealType)) throw new Error('Choose a valid meal type.');
+  const clean = description.trim();
+  if (!clean) throw new Error('Describe what you ate.');
+  if (clean.length > 240) throw new Error('Meal descriptions must be 240 characters or fewer.');
+  const now = new Date().toISOString();
+  await db.runAsync('INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', date, mealType, clean, now, now);
+}
+
+export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<void> {
+  if (!Number.isInteger(id) || id < 1) throw new Error('Invalid meal entry.');
+  await db.runAsync('DELETE FROM meal_entries WHERE id = ?', id);
+}

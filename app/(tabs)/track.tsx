@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
+import { MealJournalCard } from '@/features/wellness/MealJournalCard';
 import { colors, spacing } from '@/constants/theme';
 import { toLocalDate } from '@/lib/date';
 import { endPeriod, listCycles, listPeriodDays, logPeriodDay, startPeriod, type CycleRecord, type FlowLevel, type PeriodDayRecord } from '@/features/cycle/cycleRepository';
@@ -133,6 +134,7 @@ export default function TrackScreen() {
           }) : <Text style={{ color: colors.muted, fontSize: 13 }}>No period records yet. Your history will appear here.</Text>}
         </Card>
         <DailyWellnessCard date={selectedDate} />
+        <MealJournalCard date={selectedDate} />
         <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>Cycle tracking is for personal wellness. Estimates are not medical advice or a reliable method of contraception.</Text>
       </ScrollView>
     </SafeAreaView>
