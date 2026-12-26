@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: avelune-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   foundation:
     name: TypeScript and unit tests
