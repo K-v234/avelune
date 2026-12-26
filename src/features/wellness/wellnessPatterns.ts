@@ -28,8 +28,12 @@ export function buildWellnessPatterns(records: DailyWellness[], periodDates: str
   const highStressSleep = records.filter(record => record.stress !== null && record.stress >= 4 && record.sleep_minutes !== null).map(record => record.sleep_minutes as number);
   const lowerStressSleep = records.filter(record => record.stress !== null && record.stress <= 3 && record.sleep_minutes !== null).map(record => record.sleep_minutes as number);
   const periodSet = new Set(periodDates);
-  const periodEnergy = records.filter(record => periodSet.has(record.date) && record.energy !== null).map(record => record.energy as number);
-  const nonPeriodEnergy = records.filter(record => !periodSet.has(record.date) && record.energy !== null).map(record => record.energy as number);
+  const periodEnergyRows = records.filter(record => periodSet.has(record.date) && record.energy !== null);
+  const nonPeriodEnergyRows = records.filter(record => !periodSet.has(record.date) && record.energy !== null);
+  const periodEnergy = periodEnergyRows.map(record => record.energy as number);
+  const nonPeriodEnergy = nonPeriodEnergyRows.map(record => record.energy as number);
+  const periodDaySampleSize = new Set(periodEnergyRows.map(record => record.date)).size;
+  const nonPeriodDaySampleSize = new Set(nonPeriodEnergyRows.map(record => record.date)).size;
   const rankedMoods = moodOrder.filter(mood => moodCounts[mood] > 0).sort((a, b) => moodCounts[b] - moodCounts[a]);
   return {
     entries: records.length,
@@ -44,7 +48,7 @@ export function buildWellnessPatterns(records: DailyWellness[], periodDates: str
     mostLoggedMood: rankedMoods[0] ?? null,
     periodDayAverageEnergy: periodEnergy.length >= 3 ? mean(periodEnergy) : null,
     nonPeriodDayAverageEnergy: nonPeriodEnergy.length >= 3 ? mean(nonPeriodEnergy) : null,
-    periodComparisonAvailable: periodEnergy.length >= 3 && nonPeriodEnergy.length >= 3,
+    periodComparisonAvailable: periodDaySampleSize >= 3 && nonPeriodDaySampleSize >= 3,
   };
 }
 
