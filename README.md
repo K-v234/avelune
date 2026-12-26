@@ -39,7 +39,7 @@ npx eas build --platform android --profile preview
 
 ## Implementation status
 
-- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema, SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
+- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema (v5), SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
 - **Phase 2 — cycle tracking:** period start/end and daily flow records, historical dates, calendar, median-based estimates and input validation. Broader integrity and migration tests remain.
 - **Phase 3 — daily wellness:** mood, energy, stress, hydration, sleep, activity, notes, meal journal and descriptive pattern summaries with sample thresholds.
 - **Phase 4 — local intelligence:** cycle-day energy and stress/sleep comparisons, descriptive only and without diagnostic or causal claims.

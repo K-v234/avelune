@@ -86,6 +86,9 @@ class SchemaMigrationTests(unittest.TestCase):
             db.execute("INSERT INTO daily_wellness (date, energy, water_ml, created_at, updated_at) VALUES ('2026-02-01', 9, 0, 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-02-01', 'other', 'Tea', 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-02-02', 't', 't')")
+        db.execute("INSERT INTO cycles (start_date, end_date, created_at, updated_at) VALUES ('2026-02-03', '2026-02-05', 't', 't')")
         db.execute("DELETE FROM cycles WHERE id = 1")
         self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days WHERE cycle_id = 1").fetchone()[0], 0)
 

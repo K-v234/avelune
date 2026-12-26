@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 4;
+export const DATABASE_SCHEMA_VERSION = 5;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -50,8 +50,9 @@ export const INITIAL_SCHEMA = `
     updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles(end_date) WHERE end_date IS NULL;
 
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '4')
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -109,6 +110,11 @@ export const MIGRATIONS: Record<number, string> = {
     );
     CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '4')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  4: `
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles(end_date) WHERE end_date IS NULL;
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '5')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };
