@@ -17,6 +17,7 @@
     "android": {
       "package": "com.avelune.wellness",
       "allowBackup": false,
+      "blockedPermissions": ["android.permission.INTERNET"],
       "edgeToEdgeEnabled": true
     },
     "web": { "bundler": "metro" }
