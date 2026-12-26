@@ -17,7 +17,7 @@ export default function TrackScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [flow, setFlow] = useState<FlowLevel>('medium');
-  const [selectedDate, setSelectedDate] = useState(toLocalDate(new Date()));
+  const [selectedDate, setSelectedDate] = useState<string>(toLocalDate(new Date()));
   const [busy, setBusy] = useState(false);
   const active = cycles.find(cycle => !cycle.end_date);
   const today = toLocalDate(new Date());
