@@ -77,11 +77,10 @@ export async function endPeriod(db: SQLiteDatabase, cycleId: number, endDate = t
   await db.withTransactionAsync(async () => {
     await db.runAsync('UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ?', endDate, now, cycleId);
     await db.runAsync(
-      'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
-      cycleId, endDate, 'medium', now,
-    ).catch(async () => {
-      // The end date may already have a flow entry; no duplicate is needed.
-    });
+      `INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, 'medium', ?)
+       ON CONFLICT(date) DO NOTHING`,
+      cycleId, endDate, now,
+    );
   });
 }
 
