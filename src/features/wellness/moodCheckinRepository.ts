@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { withDatabaseLock } from '@/database/transactions';
 import { parseLocalDate, toLocalDate } from '@/lib/date';
 import type { Mood } from './wellnessRepository';
 export type CheckinSlot = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -30,13 +31,13 @@ export async function saveMoodCheckin(db: SQLiteDatabase, input: { date: string;
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Check-in notes must be 500 characters or fewer.');
   const now = new Date().toISOString();
-  await db.runAsync(`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at)
+  await withDatabaseLock(db, () => db.runAsync((`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(date, slot) DO UPDATE SET mood = excluded.mood, energy = excluded.energy,
     stress = excluded.stress, note = excluded.note, updated_at = excluded.updated_at`,
-    input.date, input.slot, input.mood, input.energy ?? null, input.stress ?? null, note, now, now);
+    input.date, input.slot, input.mood, input.energy ?? null, input.stress ?? null, note, now, now));
 }
 export async function deleteMoodCheckin(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid mood check-in.');
-  await db.runAsync('DELETE FROM mood_checkins WHERE id = ?', id);
+  await withDatabaseLock(db, () => db.runAsync(('DELETE FROM mood_checkins WHERE id = ?', id));
 }
