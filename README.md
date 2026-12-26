@@ -54,9 +54,17 @@ npx eas build --platform android --profile preview
 - Record daily flow levels
 - Historical period dates
 - Cycle interval summaries and cautious next-period estimates
-- Local period history shown on Home and Calendar
+- Interactive month-grid calendar and historical period list
+- Edit previously logged flow and add missing flow days within a period
+- Robust median-based cycle estimates that ignore implausible intervals
 
-Not yet implemented: a full month-grid calendar, editable historical period details, cycle-day correction UI, wellness tracking, reminders, export/restore, and physical-device SQLCipher verification.
+### Phase 3 — daily wellness (in progress)
+- Version 3 database migration for local daily wellness records
+- Daily mood, energy, stress, hydration, sleep, activity and personal note fields
+- Quick-add water amounts and editable daily totals
+- Input validation and date-scoped check-ins
+
+Still pending: broader cycle integrity and migration tests, full wellness history/insights, reminders, export/restore, and physical-device SQLCipher verification.
 
 ## Privacy and safety
 
