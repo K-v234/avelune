@@ -1,0 +1,71 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { parseLocalDate, toLocalDate } from '@/lib/date';
+
+export const SYMPTOMS = [
+  'cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue',
+  'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other',
+] as const;
+
+export type Symptom = typeof SYMPTOMS[number];
+
+export const SYMPTOM_LABELS: Record<Symptom, string> = {
+  cramps: 'Cramps',
+  headache: 'Headache',
+  bloating: 'Bloating',
+  breast_tenderness: 'Breast tenderness',
+  fatigue: 'Fatigue',
+  back_pain: 'Back pain',
+  nausea: 'Nausea',
+  acne: 'Acne',
+  cravings: 'Cravings',
+  mood_changes: 'Mood changes',
+  other: 'Other',
+};
+
+export interface SymptomEntry {
+  id: number;
+  date: string;
+  symptom: Symptom;
+  severity: number;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listSymptomsForDate(db: SQLiteDatabase, date: string): Promise<SymptomEntry[]> {
+  parseLocalDate(date);
+  return db.getAllAsync<SymptomEntry>(
+    'SELECT * FROM symptom_entries WHERE date = ? ORDER BY id ASC',
+    date,
+  );
+}
+
+export async function listRecentSymptoms(db: SQLiteDatabase, limit = 30): Promise<SymptomEntry[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 365) throw new Error('Symptom history limit must be between 1 and 365.');
+  return db.getAllAsync<SymptomEntry>('SELECT * FROM symptom_entries ORDER BY date DESC, id DESC LIMIT ?', limit);
+}
+
+export async function saveSymptom(
+  db: SQLiteDatabase,
+  input: { date: string; symptom: Symptom; severity: number; note?: string | null },
+): Promise<void> {
+  parseLocalDate(input.date);
+  if (input.date > toLocalDate(new Date())) throw new Error('Symptoms cannot be recorded for a future date.');
+  if (!SYMPTOMS.includes(input.symptom)) throw new Error('Choose a valid symptom.');
+  if (!Number.isInteger(input.severity) || input.severity < 1 || input.severity > 5) throw new Error('Severity must be from 1 to 5.');
+  const note = input.note?.trim() || null;
+  if (note && note.length > 500) throw new Error('Symptom notes must be 500 characters or fewer.');
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(date, symptom) DO UPDATE SET
+       severity = excluded.severity, note = excluded.note, updated_at = excluded.updated_at`,
+    input.date, input.symptom, input.severity, note, now, now,
+  );
+}
+
+export async function deleteSymptom(db: SQLiteDatabase, id: number): Promise<void> {
+  if (!Number.isInteger(id) || id < 1) throw new Error('Invalid symptom entry.');
+  await db.runAsync('DELETE FROM symptom_entries WHERE id = ?', id);
+}
