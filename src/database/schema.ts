@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 2;
+export const DATABASE_SCHEMA_VERSION = 3;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -20,9 +20,28 @@ export const INITIAL_SCHEMA = `
     flow TEXT NOT NULL CHECK (flow IN ('spotting', 'light', 'medium', 'heavy')),
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS daily_wellness (
+    date TEXT PRIMARY KEY NOT NULL,
+    mood TEXT,
+    energy INTEGER,
+    stress INTEGER,
+    water_ml INTEGER NOT NULL DEFAULT 0,
+    sleep_minutes INTEGER,
+    activity_minutes INTEGER,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    CHECK (mood IS NULL OR mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+    CHECK (energy IS NULL OR energy BETWEEN 1 AND 5),
+    CHECK (stress IS NULL OR stress BETWEEN 1 AND 5),
+    CHECK (water_ml BETWEEN 0 AND 10000),
+    CHECK (sleep_minutes IS NULL OR sleep_minutes BETWEEN 0 AND 1440),
+    CHECK (activity_minutes IS NULL OR activity_minutes BETWEEN 0 AND 1440)
+  );
   CREATE INDEX IF NOT EXISTS idx_cycles_start_date ON cycles(start_date);
   CREATE INDEX IF NOT EXISTS idx_period_days_cycle_date ON period_days(cycle_id, date);
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '2')
+  CREATE INDEX IF NOT EXISTS idx_daily_wellness_date ON daily_wellness(date);
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '3')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -45,5 +64,26 @@ export const MIGRATIONS: Record<number, string> = {
     );
     CREATE INDEX IF NOT EXISTS idx_cycles_start_date ON cycles(start_date);
     CREATE INDEX IF NOT EXISTS idx_period_days_cycle_date ON period_days(cycle_id, date);
+  `,
+  2: `
+    CREATE TABLE IF NOT EXISTS daily_wellness (
+      date TEXT PRIMARY KEY NOT NULL,
+      mood TEXT,
+      energy INTEGER,
+      stress INTEGER,
+      water_ml INTEGER NOT NULL DEFAULT 0,
+      sleep_minutes INTEGER,
+      activity_minutes INTEGER,
+      note TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      CHECK (mood IS NULL OR mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+      CHECK (energy IS NULL OR energy BETWEEN 1 AND 5),
+      CHECK (stress IS NULL OR stress BETWEEN 1 AND 5),
+      CHECK (water_ml BETWEEN 0 AND 10000),
+      CHECK (sleep_minutes IS NULL OR sleep_minutes BETWEEN 0 AND 1440),
+      CHECK (activity_minutes IS NULL OR activity_minutes BETWEEN 0 AND 1440)
+    );
+    CREATE INDEX IF NOT EXISTS idx_daily_wellness_date ON daily_wellness(date);
   `,
 };
