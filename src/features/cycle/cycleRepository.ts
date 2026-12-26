@@ -1,0 +1,111 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
+
+export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy';
+export interface CycleRecord {
+  id: number;
+  start_date: string;
+  end_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface PeriodDayRecord {
+  id: number;
+  cycle_id: number;
+  date: string;
+  flow: FlowLevel;
+}
+
+function today(): string {
+  return toLocalDate(new Date());
+}
+
+export async function listCycles(db: SQLiteDatabase): Promise<CycleRecord[]> {
+  return db.getAllAsync<CycleRecord>('SELECT id, start_date, end_date, created_at, updated_at FROM cycles ORDER BY start_date DESC');
+}
+
+export async function listPeriodDays(db: SQLiteDatabase, cycleId: number): Promise<PeriodDayRecord[]> {
+  return db.getAllAsync<PeriodDayRecord>(
+    'SELECT id, cycle_id, date, flow FROM period_days WHERE cycle_id = ? ORDER BY date ASC',
+    cycleId,
+  );
+}
+
+export async function startPeriod(db: SQLiteDatabase, startDate = today()): Promise<number> {
+  parseLocalDate(startDate);
+  if (startDate > today()) throw new Error('A period start date cannot be in the future.');
+  const active = await db.getFirstAsync<{ id: number }>('SELECT id FROM cycles WHERE end_date IS NULL LIMIT 1');
+  if (active) throw new Error('There is already an active period. End it before starting another.');
+  const previous = await db.getFirstAsync<{ start_date: string }>(
+    'SELECT start_date FROM cycles ORDER BY start_date DESC LIMIT 1',
+  );
+  if (previous && startDate <= previous.start_date) throw new Error('A new period must start after the previous period.');
+  const now = new Date().toISOString();
+  const result = await db.runAsync(
+    'INSERT INTO cycles (start_date, created_at, updated_at) VALUES (?, ?, ?)',
+    startDate, now, now,
+  );
+  await db.runAsync(
+    'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
+    result.lastInsertRowId, startDate, 'medium', now,
+  );
+  return result.lastInsertRowId;
+}
+
+export async function logPeriodDay(db: SQLiteDatabase, cycleId: number, date: string, flow: FlowLevel): Promise<void> {
+  parseLocalDate(date);
+  if (date > today()) throw new Error('A period day cannot be in the future.');
+  const cycle = await db.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
+  if (!cycle) throw new Error('Cycle not found.');
+  if (date < cycle.start_date || (cycle.end_date && date > cycle.end_date)) throw new Error('Date is outside this period.');
+  if (!['spotting', 'light', 'medium', 'heavy'].includes(flow)) throw new Error('Choose a valid flow level.');
+  await db.runAsync(
+    `INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(date) DO UPDATE SET flow = excluded.flow`,
+    cycleId, date, flow, new Date().toISOString(),
+  );
+}
+
+export async function endPeriod(db: SQLiteDatabase, cycleId: number, endDate = today()): Promise<void> {
+  parseLocalDate(endDate);
+  if (endDate > today()) throw new Error('A period cannot end in the future.');
+  const cycle = await db.getFirstAsync<CycleRecord>('SELECT * FROM cycles WHERE id = ?', cycleId);
+  if (!cycle) throw new Error('Cycle not found.');
+  if (cycle.end_date) throw new Error('This period has already ended.');
+  if (endDate < cycle.start_date) throw new Error('End date cannot be before the start date.');
+  const now = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ?', endDate, now, cycleId);
+    await db.runAsync(
+      'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
+      cycleId, endDate, 'medium', now,
+    ).catch(async () => {
+      // The end date may already have a flow entry; no duplicate is needed.
+    });
+  });
+}
+
+export function averageCycleLength(cycles: CycleRecord[]): number | null {
+  const sorted = [...cycles].sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const lengths: number[] = [];
+  for (let i = 1; i < sorted.length; i += 1) {
+    const days = daysBetween(sorted[i - 1].start_date, sorted[i].start_date);
+    if (days >= 15 && days <= 60) lengths.push(days);
+  }
+  if (!lengths.length) return null;
+  return Math.round(lengths.reduce((sum, value) => sum + value, 0) / lengths.length);
+}
+
+export function estimateNextPeriod(cycles: CycleRecord[]): { date: string; cycleLength: number; basedOn: number } | null {
+  const completeStarts = [...cycles].sort((a, b) => a.start_date.localeCompare(b.start_date));
+  if (completeStarts.length < 2) return null;
+  const intervals: number[] = [];
+  for (let i = 1; i < completeStarts.length; i += 1) {
+    const interval = daysBetween(completeStarts[i - 1].start_date, completeStarts[i].start_date);
+    if (interval >= 15 && interval <= 60) intervals.push(interval);
+  }
+  if (!intervals.length) return null;
+  const recent = intervals.slice(-6);
+  const length = Math.round(recent.reduce((sum, n) => sum + n, 0) / recent.length);
+  return { date: addDays(completeStarts[completeStarts.length - 1].start_date, length), cycleLength: length, basedOn: recent.length };
+}
