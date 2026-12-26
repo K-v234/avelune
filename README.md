@@ -62,9 +62,11 @@ npx eas build --platform android --profile preview
 - Version 3 database migration for local daily wellness records
 - Daily mood, energy, stress, hydration, sleep, activity and personal note fields
 - Quick-add water amounts and editable daily totals
-- Input validation and date-scoped check-ins
+- Offline meal journal for breakfast, lunch, dinner and snacks
+- Input validation, date-scoped check-ins and local meal history
+- Deterministic wellness summaries: logged mood counts, averages and cautious stress/sleep comparisons with minimum sample thresholds
 
-Still pending: broader cycle integrity and migration tests, full wellness history/insights, reminders, export/restore, and physical-device SQLCipher verification.
+Still pending: broader cycle integrity and migration tests, reminders, export/restore, and physical-device SQLCipher verification.
 
 ## Privacy and safety
 
