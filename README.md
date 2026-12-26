@@ -44,8 +44,8 @@ npx eas build --platform android --profile preview
 - **Phase 3 — daily wellness:** mood, energy, stress, hydration, sleep, activity, notes, meal journal and descriptive pattern summaries with sample thresholds.
 - **Phase 4 — local intelligence:** cycle-day energy and stress/sleep comparisons, descriptive only and without diagnostic or causal claims.
 - **Phase 5 — reminders:** five optional daily local reminders, individual switches, permission handling and local settings persistence.
-- **Phase 6 — privacy and reliability (in progress):** local data deletion and schema checks are implemented. Encrypted export/restore, deeper migration tests and physical-device verification remain.
-- **Phase 7 — release (not started):** production build, device QA, accessibility and release readiness.
+- **Phase 6 — privacy and reliability:** local data deletion, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. Android emulator checks are part of CI; physical-device verification remains a release gate.
+- **Phase 7 — release (in progress):** automated native Android compilation and emulator smoke tests are configured. A signed EAS release still requires the repository's `EXPO_TOKEN` and `EAS_PROJECT_ID` secrets, and final physical-device QA.
 
 ## Privacy and safety
 
@@ -53,6 +53,6 @@ Avelune is designed for local-only use: no account, analytics SDK, remote API or
 
 Data deletion clears profile, cycle, wellness, meal and app settings records. It does not uninstall the app or erase the database encryption key.
 
-No encrypted export/restore feature is available yet. Do not treat ordinary file exports or device backups as a secure health-data backup.
+Encrypted backups use SQLCipher database export and a user-supplied passphrase. The passphrase is not stored by Avelune. Restores accept only schema-compatible Avelune backup files, validate database integrity and table structure before writing, and replace data rows transactionally. Losing the passphrase makes a backup unrecoverable. Backups should still be stored in a location the user controls.
 
 Avelune is not a medical device. Cycle estimates are approximate and must not be presented as diagnosis, fertility guarantees or contraception guidance.

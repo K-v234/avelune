@@ -1,0 +1,21 @@
+appId: com.avelune.wellness
+---
+- launchApp:
+    clearState: true
+- assertVisible: "WELCOME TO AVELUNE"
+- tapOn: "I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool."
+- tapOn: "Continue"
+- assertVisible: "Hello there"
+- tapOn: "Profile"
+- assertVisible: "Encrypted backup & restore"
+- assertVisible: "Daily reminders"
+- tapOn:
+    id: "reminder-breakfast"
+- assertVisible: "Breakfast · On"
+- tapOn:
+    id: "reminder-breakfast"
+- assertVisible: "Breakfast · Off"
+- tapOn: "Delete all my data"
+- assertVisible: "Delete all personal data?"
+- tapOn: "Delete everything"
+- assertVisible: "WELCOME TO AVELUNE"

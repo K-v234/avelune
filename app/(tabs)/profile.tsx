@@ -175,8 +175,8 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
           {reminders.map((item, index) => (
             <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
-              <Switch value={item.enabled} disabled={busyId !== null} onValueChange={value => toggleReminder(item.id, value)} trackColor={{ false: colors.line, true: colors.lilac }} thumbColor={item.enabled ? colors.plum : '#F7F4F8'} />
+              <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label} · {item.enabled ? 'On' : 'Off'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
+              <Switch testID={`reminder-${item.id}`} accessibilityLabel={item.label + ' reminder'} accessibilityRole="switch" accessibilityState={{ checked: item.enabled, disabled: busyId !== null }} value={item.enabled} disabled={busyId !== null} onValueChange={value => toggleReminder(item.id, value)} trackColor={{ false: colors.line, true: colors.lilac }} thumbColor={item.enabled ? colors.plum : '#F7F4F8'} />
             </View>
           ))}
           {permission === 'denied' ? <Text style={{ color: colors.muted, fontSize: 12 }}>Notification permission was not granted. You can enable it in Android app settings.</Text> : null}
