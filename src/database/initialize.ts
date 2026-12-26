@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
-import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from './schema';
+import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA, MIGRATIONS } from './schema';
 
 const KEY_NAME = 'avelune_db_key_v1';
 
@@ -19,17 +19,24 @@ async function getOrCreateDatabaseKey(): Promise<string> {
 
 export async function initializeDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
   const key = await getOrCreateDatabaseKey();
-  // Key must be the first database operation on this connection.
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version;');
   if (!cipher?.cipher_version) throw new Error('Encrypted database support is unavailable. Install an Avelune native development build.');
 
-  const existingVersion = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
-  if (existingVersion && existingVersion.user_version > DATABASE_SCHEMA_VERSION) {
-    throw new Error('This database was created by a newer Avelune version. Update the app before opening it.');
-  }
+  const current = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+  const version = current?.user_version ?? 0;
+  if (version > DATABASE_SCHEMA_VERSION) throw new Error('This database belongs to a newer Avelune version. Update the app before opening it.');
+
   await db.withTransactionAsync(async () => {
-    await db.execAsync(INITIAL_SCHEMA);
+    if (version === 0) {
+      await db.execAsync(INITIAL_SCHEMA);
+    } else {
+      for (let next = version + 1; next <= DATABASE_SCHEMA_VERSION; next += 1) {
+        const migration = MIGRATIONS[next - 1];
+        if (!migration) throw new Error(`Missing database migration from version ${next - 1}.`);
+        await db.execAsync(migration);
+      }
+    }
     await db.execAsync(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION};`);
   });
   await db.execAsync('PRAGMA foreign_keys = ON;');
