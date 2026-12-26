@@ -85,5 +85,7 @@ export const MIGRATIONS: Record<number, string> = {
       CHECK (activity_minutes IS NULL OR activity_minutes BETWEEN 0 AND 1440)
     );
     CREATE INDEX IF NOT EXISTS idx_daily_wellness_date ON daily_wellness(date);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '3')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };
