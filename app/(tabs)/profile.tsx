@@ -44,8 +44,13 @@ export default function ProfileScreen() {
         setPermission(granted ? 'granted' : 'denied');
         if (!granted) { Alert.alert('Notifications are off', 'Allow notifications for Avelune in Android settings to receive reminders.'); return; }
       }
-      await saveReminderConfig(db, next);
       await syncReminderNotifications(next);
+      try {
+        await saveReminderConfig(db, next);
+      } catch (error) {
+        await syncReminderNotifications(reminders).catch(() => undefined);
+        throw error;
+      }
       setReminders(next);
     } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
     finally { setBusyId(null); }
