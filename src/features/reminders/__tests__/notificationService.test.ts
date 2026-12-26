@@ -9,7 +9,7 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
   SchedulableTriggerInputTypes: { DAILY: 'daily' },
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, LOW: 2 },
   IosAuthorizationStatus: { PROVISIONAL: 3 },
 }));
 

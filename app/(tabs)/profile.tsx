@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
 import { getReminderConfig, saveReminderConfig } from '@/features/reminders/reminderRepository';
+import { getGentleMode, saveGentleMode } from '@/features/reminders/gentleModeRepository';
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
@@ -17,6 +18,8 @@ import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 export default function ProfileScreen() {
   const db = useSQLiteContext();
   const [reminders, setReminders] = useState<ReminderConfig[]>(DEFAULT_REMINDERS);
+  const [gentleMode, setGentleMode] = useState(false);
+  const [gentleBusy, setGentleBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const [displayName, setDisplayName] = useState('');
@@ -26,12 +29,14 @@ export default function ProfileScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupSelfTestBusy, setBackupSelfTestBusy] = useState(false);
   const refresh = useCallback(async () => {
-    const [config, profile] = await Promise.all([
+    const [config, profile, gentle] = await Promise.all([
       getReminderConfig(db),
       db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
+      getGentleMode(db),
     ]);
     setReminders(config);
     setDisplayName(profile?.display_name ?? '');
+    setGentleMode(gentle);
   }, [db]);
   useFocusEffect(useCallback(() => { refresh().catch(() => Alert.alert('Could not load settings', 'Please reopen this screen and try again.')); }, [refresh]));
 
@@ -45,16 +50,35 @@ export default function ProfileScreen() {
         setPermission(granted ? 'granted' : 'denied');
         if (!granted) { Alert.alert('Notifications are off', 'Allow notifications for Avelune in Android settings to receive reminders.'); return; }
       }
-      await syncReminderNotifications(next);
+      await syncReminderNotifications(next, gentleMode);
       try {
         await saveReminderConfig(db, next);
       } catch (error) {
-        await syncReminderNotifications(reminders).catch(() => undefined);
+        await syncReminderNotifications(reminders, gentleMode).catch(() => undefined);
         throw error;
       }
       setReminders(next);
     } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
     finally { setBusyId(null); }
+  };
+
+  const toggleGentleMode = async (enabled: boolean) => {
+    if (gentleBusy || backupBusy || busyId !== null) return;
+    setGentleBusy(true);
+    try {
+      await syncReminderNotifications(reminders, enabled);
+      try {
+        await saveGentleMode(db, enabled);
+      } catch (error) {
+        await syncReminderNotifications(reminders, gentleMode).catch(() => undefined);
+        throw error;
+      }
+      setGentleMode(enabled);
+    } catch (error) {
+      Alert.alert('Could not change Gentle Mode', error instanceof Error ? error.message : 'Your existing reminder settings have been kept.');
+    } finally {
+      setGentleBusy(false);
+    }
   };
 
   const saveDisplayName = async () => {
@@ -75,7 +99,7 @@ export default function ProfileScreen() {
   };
 
   const createBackup = async () => {
-    if (backupBusy) return;
+    if (backupBusy || backupSelfTestBusy) return;
     if (backupPassphrase !== backupPassphraseConfirm) {
       Alert.alert('Passphrases do not match', 'Enter the same passphrase in both fields.');
       return;
@@ -113,7 +137,7 @@ export default function ProfileScreen() {
   };
 
   const restoreBackup = async () => {
-    if (backupBusy) return;
+    if (backupBusy || backupSelfTestBusy) return;
     if (backupPassphrase.length < 12) {
       Alert.alert('Passphrase required', 'Enter the passphrase used when this backup was created. It must be at least 12 characters.');
       return;
@@ -134,11 +158,15 @@ export default function ProfileScreen() {
               setBackupBusy(true);
               try {
                 await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
-                const restored = await getReminderConfig(db);
+                const [restored, restoredGentleMode] = await Promise.all([
+                  getReminderConfig(db),
+                  getGentleMode(db),
+                ]);
                 setReminders(restored);
+                setGentleMode(restoredGentleMode);
                 let reminderWarning = false;
                 try {
-                  await syncReminderNotifications(restored);
+                  await syncReminderNotifications(restored, restoredGentleMode);
                 } catch {
                   reminderWarning = true;
                 }
@@ -201,10 +229,30 @@ export default function ProfileScreen() {
           <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
           <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
-          {__DEV__ ? <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable> : null}
+          <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
         <DoctorVisitCard />
         <PersonalLibraryCard />
+        <Card style={{ gap: 9 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Gentle Mode</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>Low-priority local reminders with no vibration on Android. Your check-ins and tracking remain available.</Text>
+            </View>
+            <Switch
+              testID="gentle-mode"
+              accessibilityLabel="Gentle Mode"
+              accessibilityRole="switch"
+              accessibilityState={{ checked: gentleMode, disabled: gentleBusy || backupBusy }}
+              value={gentleMode}
+              disabled={gentleBusy || backupBusy}
+              onValueChange={toggleGentleMode}
+              trackColor={{ false: colors.line, true: colors.lilac }}
+              thumbColor={gentleMode ? colors.plum : '#F7F4F8'}
+            />
+          </View>
+          <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '600' }}>{gentleMode ? 'Gentle delivery is on' : 'Standard delivery is selected'}</Text>
+        </Card>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>

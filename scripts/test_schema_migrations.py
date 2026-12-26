@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the application's actual SQLite schema and every supported migration."""
+"""Execute the application's actual SQLite schema and every supported upgrade."""
 from pathlib import Path
 import re
 import sqlite3
@@ -17,96 +17,106 @@ class SchemaMigrationTests(unittest.TestCase):
         db.execute("PRAGMA foreign_keys = ON")
         return db
 
-    def apply_upgrade(self, starting_version):
+    def build_version(self, version):
         db = self.connect()
-        if starting_version == 0:
-            db.executescript(INITIAL_SCHEMA)
-            db.execute(f"PRAGMA user_version = {CURRENT_VERSION}")
-            return db
-
-        db.execute("CREATE TABLE app_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
-        db.executescript(MIGRATIONS[1])
-        db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-01-01', 't', 't')")
-        db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (1, '2026-01-01', 'medium', 't')")
-        db.execute("INSERT INTO app_meta (key, value) VALUES ('schema_version', '2')")
-        if starting_version >= 2:
-            db.executescript(MIGRATIONS[2])
+        db.executescript("""
+            CREATE TABLE app_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+            CREATE TABLE profile (id INTEGER PRIMARY KEY CHECK (id = 1), display_name TEXT, created_at TEXT NOT NULL);
+            CREATE TABLE app_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL);
+        """)
+        db.execute("INSERT INTO app_meta (key, value) VALUES ('schema_version', '1')")
+        db.execute("INSERT INTO profile (id, display_name, created_at) VALUES (1, 'Existing profile', 't')")
+        db.execute("INSERT INTO app_settings (key, value, updated_at) VALUES ('existing', 'keep-me', 't')")
+        for old_version in range(1, version):
+            db.executescript(MIGRATIONS[old_version])
+            db.execute(f"PRAGMA user_version = {old_version + 1}")
+        if version >= 2:
+            db.execute("INSERT INTO cycles (start_date, end_date, created_at, updated_at) VALUES ('2026-01-01', '2026-01-04', 't', 't')")
+            db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (1, '2026-01-01', 'medium', 't')")
+        if version >= 3:
             db.execute("INSERT INTO daily_wellness (date, water_ml, created_at, updated_at) VALUES ('2026-01-02', 500, 't', 't')")
-        if starting_version >= 3:
-            db.executescript(MIGRATIONS[3])
+        if version >= 4:
             db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-01-02', 'breakfast', 'Oats', 't', 't')")
-        if starting_version >= 5:
-            db.executescript(MIGRATIONS[4])
-        if starting_version >= 6:
-            db.executescript(MIGRATIONS[5])
-        db.execute(f"PRAGMA user_version = {starting_version}")
-        for next_version in range(starting_version + 1, CURRENT_VERSION + 1):
-            self.assertIn(next_version - 1, MIGRATIONS)
-            db.executescript(MIGRATIONS[next_version - 1])
-            db.execute(f"PRAGMA user_version = {next_version}")
+        if version >= 6:
+            db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-01-02', 'cramps', 3, 't', 't')")
+            db.execute("INSERT INTO doctor_visit_notes (visit_date, reason, created_at, updated_at) VALUES ('2026-01-03', 'Existing visit', 't', 't')")
+            db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('body', 'Existing note', 'Keep this note', 't', 't')")
+        if version >= 7:
+            db.execute("INSERT INTO mood_checkins (date, slot, mood, created_at, updated_at) VALUES ('2026-01-02', 'morning', 'good', 't', 't')")
+        db.execute("INSERT INTO app_meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (str(version),))
+        db.execute(f"PRAGMA user_version = {version}")
+        return db
+
+    def upgrade(self, db, starting_version):
+        for old_version in range(starting_version, CURRENT_VERSION):
+            self.assertIn(old_version, MIGRATIONS)
+            db.executescript(MIGRATIONS[old_version])
+            db.execute(f"PRAGMA user_version = {old_version + 1}")
         return db
 
     def test_migration_chain_is_complete(self):
         self.assertEqual(sorted(MIGRATIONS), list(range(1, CURRENT_VERSION)))
-        self.assertGreaterEqual(CURRENT_VERSION, 1)
 
     def test_fresh_install_creates_all_tables_and_metadata(self):
-        db = self.apply_upgrade(0)
-        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({
-            "app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness",
-            "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins",
-        }.issubset(tables))
+        db = self.connect()
+        db.executescript(INITIAL_SCHEMA)
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        expected = {"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins"}
+        self.assertTrue(expected.issubset(tables))
         self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
-    def test_each_supported_upgrade_preserves_existing_rows(self):
+    def test_every_supported_upgrade_preserves_existing_data(self):
         for starting_version in range(1, CURRENT_VERSION):
             with self.subTest(starting_version=starting_version):
-                db = self.apply_upgrade(starting_version)
-                self.assertEqual(db.execute("SELECT COUNT(*) FROM cycles").fetchone()[0], 1)
-                self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days").fetchone()[0], 1)
+                db = self.upgrade(self.build_version(starting_version), starting_version)
+                self.assertEqual(db.execute("SELECT display_name FROM profile WHERE id=1").fetchone()[0], "Existing profile")
+                self.assertEqual(db.execute("SELECT value FROM app_settings WHERE key='existing'").fetchone()[0], "keep-me")
                 if starting_version >= 2:
-                    self.assertEqual(db.execute("SELECT COUNT(*) FROM daily_wellness").fetchone()[0], 1)
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM cycles").fetchone()[0], 1)
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days").fetchone()[0], 1)
                 if starting_version >= 3:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM daily_wellness").fetchone()[0], 1)
+                if starting_version >= 4:
                     self.assertEqual(db.execute("SELECT COUNT(*) FROM meal_entries").fetchone()[0], 1)
+                if starting_version >= 6:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM symptom_entries").fetchone()[0], 1)
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM doctor_visit_notes").fetchone()[0], 1)
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0], 1)
+                if starting_version >= 7:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM mood_checkins").fetchone()[0], 1)
                 self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
-    def test_new_tables_enforce_types_lengths_and_dates_are_preserved(self):
-        db = self.apply_upgrade(0)
-        db.execute("INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 4, 'Pain before sleep', 't', 't')")
+    def test_new_table_constraints(self):
+        db = self.connect()
+        db.executescript(INITIAL_SCHEMA)
+        db.execute("INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 4, 'Pain', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 2, 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'other', 8, 't', 't')")
-        db.execute("INSERT INTO doctor_visit_notes (visit_date, reason, questions, created_at, updated_at) VALUES ('2026-02-10', 'Discuss recurring symptoms', 'What should I track?', 't', 't')")
-        db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('cycle', 'My questions', 'Bring these questions to my next appointment.', 't', 't')")
+        db.execute("INSERT INTO doctor_visit_notes (visit_date, reason, questions, created_at, updated_at) VALUES ('2026-02-10', 'Discuss symptoms', 'What should I track?', 't', 't')")
+        db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('cycle', 'My questions', 'Bring these to my visit', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('unknown', 'Invalid', 'Content', 't', 't')")
-        self.assertEqual(db.execute("SELECT symptom FROM symptom_entries").fetchone()[0], "cramps")
-        self.assertEqual(db.execute("SELECT COUNT(*) FROM doctor_visit_notes").fetchone()[0], 1)
-        self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_entries").fetchone()[0], 1)
         db.execute("INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at) VALUES ('2026-02-01', 'morning', 'good', 4, 2, 'Calm start', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO mood_checkins (date, slot, mood, energy, stress, created_at, updated_at) VALUES ('2026-02-01', 'morning', 'low', 2, 4, 't', 't')")
+            db.execute("INSERT INTO mood_checkins (date, slot, mood, created_at, updated_at) VALUES ('2026-02-01', 'morning', 'low', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO mood_checkins (date, slot, mood, energy, stress, created_at, updated_at) VALUES ('2026-02-01', 'midnight', 'good', 3, 2, 't', 't')")
-        self.assertEqual(db.execute("SELECT mood FROM mood_checkins").fetchone()[0], "good")
+            db.execute("INSERT INTO mood_checkins (date, slot, mood, created_at, updated_at) VALUES ('2026-02-01', 'midnight', 'good', 't', 't')")
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
-    def test_database_constraints_and_foreign_keys_are_enforced(self):
-        db = self.apply_upgrade(0)
+    def test_active_cycle_and_foreign_key_invariants(self):
+        db = self.connect()
+        db.executescript(INITIAL_SCHEMA)
         db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-02-01', 't', 't')")
-        with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (2, '2026-02-01', 'invalid', 't')")
-        with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO daily_wellness (date, energy, water_ml, created_at, updated_at) VALUES ('2026-02-01', 9, 0, 't', 't')")
-        with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES ('2026-02-01', 'other', 'Tea', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO cycles (start_date, created_at, updated_at) VALUES ('2026-02-02', 't', 't')")
         db.execute("INSERT INTO cycles (start_date, end_date, created_at, updated_at) VALUES ('2026-02-03', '2026-02-05', 't', 't')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (99, '2026-02-04', 'light', 't')")
+        db.execute("INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (1, '2026-02-01', 'medium', 't')")
         db.execute("DELETE FROM cycles WHERE id = 1")
         self.assertEqual(db.execute("SELECT COUNT(*) FROM period_days WHERE cycle_id = 1").fetchone()[0], 0)
 

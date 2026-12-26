@@ -15,4 +15,19 @@ describe('Cycle Replay', () => {
     expect(result[0]).toMatchObject({ id: 2, durationDays: 5, flowDays: 2, heavyFlowDays: 1, symptomEntries: 1, mostLoggedMood: 'good', averageEnergy: 3, averageSleepMinutes: 480 });
   });
   it('returns no replay for an active cycle', () => expect(buildCycleReplays([cycle(1, '2026-03-01', null)], {}, [], [], [])).toEqual([]));
+  it('counts each calendar day once when several check-in slots were saved', () => {
+    const result = buildCycleReplays(
+      [cycle(1, '2026-02-01', '2026-02-04')],
+      { 1: [flow(1, 1, '2026-02-01', 'light')] },
+      [{ date: '2026-02-02', mood: 'good', energy: 4, stress: 2, water_ml: 0, sleep_minutes: 480, activity_minutes: null, note: null, created_at: 't', updated_at: 't' }] as any,
+      [],
+      [
+        { id: 1, date: '2026-02-02', slot: 'morning', mood: 'low', energy: 2, stress: 4 },
+        { id: 2, date: '2026-02-02', slot: 'evening', mood: 'okay', energy: 1, stress: 3 },
+      ] as any,
+    );
+    expect(result[0].mostLoggedMood).toBe('okay');
+    expect(result[0].averageEnergy).toBe(4);
+  });
+
 });

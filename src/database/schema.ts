@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 7
+export const DATABASE_SCHEMA_VERSION = 7;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;

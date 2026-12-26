@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 export async function deleteAllPersonalData(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA secure_delete = ON;');
   await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM mood_checkins');
     await db.runAsync('DELETE FROM symptom_entries');
     await db.runAsync('DELETE FROM period_days');
     await db.runAsync('DELETE FROM meal_entries');

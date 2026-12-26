@@ -15,6 +15,7 @@ describe('delete all personal data', () => {
     expect(calls.at(-2)).toBe('COMMIT');
     expect(calls.at(-1)).toBe('PRAGMA wal_checkpoint(TRUNCATE);');
     expect(calls.slice(2, -2)).toEqual([
+      'DELETE FROM mood_checkins',
       'DELETE FROM symptom_entries',
       'DELETE FROM period_days',
       'DELETE FROM meal_entries',

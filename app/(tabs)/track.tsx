@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
 import { MealJournalCard } from '@/features/wellness/MealJournalCard';
 import { SymptomTrackerCard } from '@/features/symptoms/SymptomTrackerCard';
+import { SmartCheckinCard } from '@/features/wellness/SmartCheckinCard';
 import { colors, spacing } from '@/constants/theme';
 import { toLocalDate } from '@/lib/date';
 import { endPeriod, listCycles, listPeriodDays, logPeriodDay, startPeriod, type CycleRecord, type FlowLevel, type PeriodDayRecord } from '@/features/cycle/cycleRepository';
@@ -138,6 +139,7 @@ export default function TrackScreen() {
             );
           }) : <Text style={{ color: colors.muted, fontSize: 13 }}>No period records yet. Your history will appear here.</Text>}
         </Card>
+        <SmartCheckinCard date={selectedDate} />
         <SymptomTrackerCard date={selectedDate} />
         <DailyWellnessCard date={selectedDate} />
         <MealJournalCard date={selectedDate} />

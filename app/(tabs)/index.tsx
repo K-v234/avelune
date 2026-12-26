@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { estimateNextPeriod, listCycles, type CycleRecord } from '@/features/cycle/cycleRepository';
 import { getWellnessForDate, type DailyWellness } from '@/features/wellness/wellnessRepository';
+import { listMoodCheckinsForDate, type MoodCheckin } from '@/features/wellness/moodCheckinRepository';
 import { daysBetween, toLocalDate, type LocalDate } from '@/lib/date';
 
 const moodLabels: Record<string, string> = {
@@ -17,6 +18,7 @@ export default function HomeScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [wellness, setWellness] = useState<DailyWellness | null>(null);
+  const [moodCheckins, setMoodCheckins] = useState<MoodCheckin[]>([]);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const today = toLocalDate(new Date());
@@ -24,14 +26,16 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [profile, cycleRecords, dailyRecord] = await Promise.all([
+      const [profile, cycleRecords, dailyRecord, checkins] = await Promise.all([
         db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
         listCycles(db),
         getWellnessForDate(db, today as LocalDate),
+        listMoodCheckinsForDate(db, today),
       ]);
       setDisplayName(profile?.display_name?.trim() || null);
       setCycles(cycleRecords);
       setWellness(dailyRecord);
+      setMoodCheckins(checkins);
     } catch {
       Alert.alert('Could not load your day', 'Your local dashboard could not be loaded. Please reopen Avelune.');
     } finally {
@@ -43,7 +47,7 @@ export default function HomeScreen() {
   const active = cycles.find(cycle => !cycle.end_date);
   const estimate = estimateNextPeriod(cycles);
   const cycleDay = active ? daysBetween(active.start_date, today) + 1 : null;
-  const hasCheckIn = Boolean(wellness && (
+  const hasCheckIn = Boolean(moodCheckins.length || wellness && (
     wellness.mood || wellness.energy !== null || wellness.stress !== null ||
     wellness.water_ml > 0 || wellness.sleep_minutes !== null ||
     wellness.activity_minutes !== null || wellness.note
@@ -81,7 +85,7 @@ export default function HomeScreen() {
               <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
                 <Text style={{ fontSize: 21 }}>🌿</Text>
                 <Text style={{ color: colors.muted, fontSize: 11 }}>Mood</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{wellness?.mood ? moodLabels[wellness.mood] : 'Not logged'}</Text>
+                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{(moodCheckins[moodCheckins.length - 1]?.mood ?? wellness?.mood) ? moodLabels[(moodCheckins[moodCheckins.length - 1]?.mood ?? wellness?.mood)!] : 'Not logged'}</Text>
               </Card>
               <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
                 <Text style={{ fontSize: 21 }}>💧</Text>

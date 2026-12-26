@@ -39,12 +39,12 @@ npx eas build --platform android --profile preview
 
 ## Implementation status
 
-- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema (v6), SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
+- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema (v7), SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
 - **Phase 2 — cycle tracking:** period start/end, daily flow and symptom logs, historical dates, calendar, median-based estimates and input validation.
-- **Phase 3 — daily wellness:** mood, energy, stress, hydration, sleep, activity, notes, meal journal and descriptive pattern summaries with sample thresholds.
-- **Phase 4 — local intelligence:** cycle-day energy and stress/sleep comparisons, descriptive only and without diagnostic or causal claims.
+- **Phase 3 — daily wellness:** four time-slot Smart Check-ins, daily energy, stress, hydration, sleep, activity, notes and meal journal.
+- **Phase 4 — local intelligence:** Cycle Replay, What Changed, Wellness Memory and evidence-thresholded comparisons; descriptive only, with no diagnostic or causal claims.
 - **Phase 5 — reminders:** five optional daily local reminders, individual switches, permission handling and local settings persistence.
-- **Phase 6 — privacy and reliability:** local data deletion across every user-content table, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. Android emulator checks are part of CI; physical-device verification remains a release gate.
+- **Phase 6 — privacy and reliability:** local data deletion across every user-content table, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. The v7 mood-check-in table is included in backup, restore and deletion. Android release-APK compilation and emulator checks are configured in CI; physical-device verification remains a release gate.
 - **Phase 7 — release (in progress):** automated native Android compilation and emulator smoke tests are configured. A signed EAS release still requires the repository's `EXPO_TOKEN` and `EAS_PROJECT_ID` secrets, and final physical-device QA.
 
 ## Privacy and safety

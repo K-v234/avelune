@@ -21,11 +21,12 @@ const TABLE_COLUMNS = {
   symptom_entries: ['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at'],
   doctor_visit_notes: ['id', 'visit_date', 'clinician', 'reason', 'questions', 'notes', 'follow_up_date', 'created_at', 'updated_at'],
   knowledge_entries: ['id', 'category', 'title', 'content', 'created_at', 'updated_at'],
+  mood_checkins: ['id', 'date', 'slot', 'mood', 'energy', 'stress', 'note', 'created_at', 'updated_at'],
 } as const;
 
 type BackupTable = keyof typeof TABLE_COLUMNS;
 const RESTORE_ORDER: BackupTable[] = [
-  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries',
+  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins',
 ];
 const DELETE_ORDER: BackupTable[] = [
   'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
@@ -149,6 +150,7 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
     await db.getFirstAsync(`SELECT sqlcipher_export('${EXPORT_ALIAS}') AS result`);
     await db.execAsync(`PRAGMA ${EXPORT_ALIAS}.user_version = ${DATABASE_SCHEMA_VERSION};`);
     await validateAttachedBackup(db, EXPORT_ALIAS);
+    if (!outputUri) throw new Error('The encrypted backup output path was not created.');
     succeeded = true;
     return outputUri;
   } finally {
@@ -316,6 +318,10 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
     await scratch.runAsync(
       'INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
       'body', 'Self-test note', 'Self-test private library entry', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      '2026-01-02', 'morning', 'good', 4, 2, 'Self-test check-in', now, now,
     );
 
     backupUri = await createEncryptedBackup(scratch, backupPassphrase);
