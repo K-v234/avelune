@@ -23,7 +23,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
   const db = useSQLiteContext();
   const [mood, setMood] = useState<Mood | null>(null);
   const [energy, setEnergy] = useState('');
-  const [stress, setStress] = useState('3');
+  const [stress, setStress] = useState('');
   const [water, setWater] = useState('0');
   const [sleep, setSleep] = useState('');
   const [activity, setActivity] = useState('');

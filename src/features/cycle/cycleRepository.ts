@@ -37,9 +37,10 @@ export async function listPeriodDays(db: SQLiteDatabase, cycleId: number): Promi
   );
 }
 
-export async function startPeriod(db: SQLiteDatabase, startDate = today()): Promise<number> {
+export async function startPeriod(db: SQLiteDatabase, startDate = today(), initialFlow: FlowLevel = 'medium'): Promise<number> {
   parseLocalDate(startDate);
   if (startDate > today()) throw new Error('A period start date cannot be in the future.');
+  if (!['spotting', 'light', 'medium', 'heavy'].includes(initialFlow)) throw new Error('Choose a valid flow level.');
   const active = await db.getFirstAsync<{ id: number }>('SELECT id FROM cycles WHERE end_date IS NULL LIMIT 1');
   if (active) throw new Error('There is already an active period. End it before starting another.');
   const previous = await db.getFirstAsync<{ start_date: string; end_date: string | null }>(
@@ -57,7 +58,7 @@ export async function startPeriod(db: SQLiteDatabase, startDate = today()): Prom
     cycleId = result.lastInsertRowId;
     await db.runAsync(
       'INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)',
-      cycleId, startDate, 'medium', now,
+      cycleId, startDate, initialFlow, now,
     );
   });
   return cycleId;
