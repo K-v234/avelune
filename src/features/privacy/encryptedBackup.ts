@@ -226,23 +226,23 @@ export async function restoreEncryptedBackup(
     await validateAttachedBackup(db, RESTORE_ALIAS);
 
     // Only rows are replaced. The app's current schema, indexes, and encryption key remain intact.
-    await db.withTransactionAsync(async () => {
-      await db.execAsync('PRAGMA defer_foreign_keys = ON;');
+    await db.withExclusiveTransactionAsync(async txn => {
+      await txn.execAsync('PRAGMA defer_foreign_keys = ON;');
       for (const table of DELETE_ORDER) {
-        await db.execAsync(`DELETE FROM main."${table}";`);
+        await txn.execAsync(`DELETE FROM main."${table}";`);
       }
       for (const table of RESTORE_ORDER) {
-        await db.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
+        await txn.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
       }
-      const restoredVersion = await db.getFirstAsync<{ value: string }>(
+      const restoredVersion = await txn.getFirstAsync<{ value: string }>(
         "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
       );
       if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
         throw new Error('The restored database did not pass its final schema check.');
       }
-      const restoredForeignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
+      const restoredForeignKeys = await txn.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
       assertNoForeignKeyViolations(restoredForeignKeys, 'Restored Avelune data');
-      const restoredIntegrity = await db.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
+      const restoredIntegrity = await txn.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
       if (restoredIntegrity.length !== 1 || restoredIntegrity[0].quick_check !== 'ok') {
         throw new Error('Restored Avelune data failed its database integrity check. The restore was rolled back.');
       }
