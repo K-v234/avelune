@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -17,6 +17,7 @@ export default function TrackScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [flow, setFlow] = useState<FlowLevel>('medium');
+  const [selectedDate, setSelectedDate] = useState(toLocalDate(new Date()));
   const [busy, setBusy] = useState(false);
   const active = cycles.find(cycle => !cycle.end_date);
   const today = toLocalDate(new Date());
@@ -48,16 +49,29 @@ export default function TrackScreen() {
         <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Your period</Text>
         <Text style={{ color: colors.muted, lineHeight: 21 }}>Record your period dates and flow. Your entries stay on this device.</Text>
 
+        <Card style={{ gap: 9 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>Date to record</Text>
+          <TextInput
+            value={selectedDate}
+            onChangeText={setSelectedDate}
+            placeholder="YYYY-MM-DD"
+            keyboardType="numbers-and-punctuation"
+            autoCapitalize="none"
+            style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 13, color: colors.ink, backgroundColor: colors.background }}
+          />
+          <Text style={{ color: colors.muted, fontSize: 11 }}>Use YYYY-MM-DD. You can add a previous period date.</Text>
+        </Card>
+
         <Card style={{ backgroundColor: colors.lilac, gap: 12 }}>
           <Text style={{ color: colors.plum, fontWeight: '700' }}>CURRENT STATUS</Text>
           <Text style={{ color: colors.ink, fontSize: 21, fontWeight: '700' }}>{active ? 'Period in progress' : 'No active period'}</Text>
           <Text style={{ color: colors.inkSoft, fontSize: 13 }}>{active ? `Started ${active.start_date}` : 'When your period begins, start a new record here.'}</Text>
           {!active ? (
-            <Pressable disabled={busy} onPress={() => run(async () => { await startPeriod(db, today); }, 'Your period has been started.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await startPeriod(db, selectedDate); }, 'Your period has been started.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>Start period today</Text>
             </Pressable>
           ) : (
-            <Pressable disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, today); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, selectedDate); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>End period today</Text>
             </Pressable>
           )}
@@ -73,7 +87,7 @@ export default function TrackScreen() {
                 </Pressable>
               ))}
             </View>
-            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, active.id, today, flow); }, 'Today's flow has been updated.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, active.id, selectedDate, flow); }, 'Today's flow has been updated.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: colors.plum, fontWeight: '700' }}>Save today's flow</Text>
             </Pressable>
           </Card>
