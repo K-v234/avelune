@@ -27,7 +27,7 @@ export async function getReminderConfig(db: SQLiteDatabase): Promise<ReminderCon
 
 export async function saveReminderConfig(db: SQLiteDatabase, config: ReminderConfig[]): Promise<void> {
   validateReminderConfig(config);
-  await withDatabaseLock(db, () => db.runAsync((
+  await withDatabaseLock(db, () => db.runAsync(
     'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
     SETTINGS_KEY, JSON.stringify(config), new Date().toISOString(),
   ));
