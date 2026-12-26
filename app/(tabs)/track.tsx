@@ -87,7 +87,7 @@ export default function TrackScreen() {
                 </Pressable>
               ))}
             </View>
-            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, active.id, selectedDate, flow); }, 'Today's flow has been updated.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, active.id, selectedDate, flow); }, "Today's flow has been updated.")} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: colors.plum, fontWeight: '700' }}>Save today's flow</Text>
             </Pressable>
           </Card>
