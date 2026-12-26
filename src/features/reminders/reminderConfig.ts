@@ -1,11 +1,11 @@
 export type ReminderId = 'breakfast' | 'midMorning' | 'lunch' | 'evening' | 'night';
 export type ReminderConfig = { id: ReminderId; label: string; hour: number; minute: number; enabled: boolean; title: string; body: string };
 export const DEFAULT_REMINDERS: ReminderConfig[] = [
-  { id: 'breakfast', label: 'Breakfast check-in', hour: 8, minute: 0, enabled: true, title: 'A gentle morning check-in', body: 'Take a moment for breakfast and a little care.' },
-  { id: 'midMorning', label: 'Mid-morning pause', hour: 10, minute: 30, enabled: true, title: 'A small pause', body: 'Stretch, sip some water, and check how you feel.' },
-  { id: 'lunch', label: 'Lunch check-in', hour: 13, minute: 0, enabled: true, title: 'Time for lunch', body: 'Make space for a nourishing lunch break.' },
-  { id: 'evening', label: 'Evening reset', hour: 18, minute: 0, enabled: true, title: 'An evening reset', body: 'Pause for a little movement or a quiet moment.' },
-  { id: 'night', label: 'Night wind-down', hour: 21, minute: 30, enabled: true, title: 'Wind down gently', body: 'Take a breath and get ready to rest.' },
+  { id: 'breakfast', label: 'Breakfast check-in', hour: 8, minute: 0, enabled: false, title: 'A gentle morning check-in', body: 'Take a moment for breakfast and a little care.' },
+  { id: 'midMorning', label: 'Mid-morning pause', hour: 10, minute: 30, enabled: false, title: 'A small pause', body: 'Stretch, sip some water, and check how you feel.' },
+  { id: 'lunch', label: 'Lunch check-in', hour: 13, minute: 0, enabled: false, title: 'Time for lunch', body: 'Make space for a nourishing lunch break.' },
+  { id: 'evening', label: 'Evening reset', hour: 18, minute: 0, enabled: false, title: 'An evening reset', body: 'Pause for a little movement or a quiet moment.' },
+  { id: 'night', label: 'Night wind-down', hour: 21, minute: 30, enabled: false, title: 'Night wind-down', body: 'Take a breath and get ready to rest.' },
 ];
 export function formatReminderTime(hour: number, minute: number): string {
   if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) throw new Error('Reminder time is invalid.');

@@ -1,19 +1,18 @@
 # Avelune
 
-Avelune is a private, offline-first menstrual wellness app. It is being built phase by phase for Android using Expo, React Native and TypeScript.
+Avelune is a private, offline-first menstrual wellness app for Android, built with Expo, React Native and TypeScript.
 
-> **Brand note:** Avelune is a working name, not a trademark or domain clearance. Check availability before public release.
+> **Brand note:** Avelune is a working name, not trademark or domain clearance. Check availability before public release.
 
 ## Requirements
 
-- Node.js LTS
-- npm and Git
-- Android phone with Expo Go for UI-only preview, or an EAS development build for native SQLCipher testing
+- Node.js LTS, npm and Git
 - Expo account for EAS cloud builds
+- Android phone and an EAS development build for native SQLCipher testing
 
-Android Studio is not required locally when using EAS Build.
+Expo Go can be used for UI-only previews, but it does not include the SQLCipher native configuration required by this app.
 
-## Install
+## Install and check
 
 ```bash
 npm install
@@ -23,9 +22,7 @@ npm run typecheck
 npm test -- --runInBand
 ```
 
-## Android development build
-
-SQLCipher is enabled and the app must fail closed if encryption is unavailable. Expo Go does not include SQLCipher, so use a native development build:
+## Android builds
 
 ```bash
 npx eas login
@@ -42,34 +39,20 @@ npx eas build --platform android --profile preview
 
 ## Implementation status
 
-### Phase 1 — foundation
-- Expo Router app shell and five-tab navigation
-- Local profile onboarding
-- SQLite schema versioning and migration scaffolding
-- SQLCipher initialization with a SecureStore-held key
-- TypeScript and Jest CI workflow
-
-### Phase 2 — cycle tracking (in progress)
-- Start and end period records
-- Record daily flow levels
-- Historical period dates
-- Cycle interval summaries and cautious next-period estimates
-- Interactive month-grid calendar and historical period list
-- Edit previously logged flow and add missing flow days within a period
-- Robust median-based cycle estimates that ignore implausible intervals
-
-### Phase 3 — daily wellness (in progress)
-- Version 3 database migration for local daily wellness records
-- Daily mood, energy, stress, hydration, sleep, activity and personal note fields
-- Quick-add water amounts and editable daily totals
-- Offline meal journal for breakfast, lunch, dinner and snacks
-- Input validation, date-scoped check-ins and local meal history
-- Deterministic wellness summaries: logged mood counts, averages and cautious stress/sleep comparisons with minimum sample thresholds
-
-Still pending: broader cycle integrity and migration tests, reminders, export/restore, and physical-device SQLCipher verification.
+- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema, SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
+- **Phase 2 — cycle tracking:** period start/end and daily flow records, historical dates, calendar, median-based estimates and input validation. Broader integrity and migration tests remain.
+- **Phase 3 — daily wellness:** mood, energy, stress, hydration, sleep, activity, notes, meal journal and descriptive pattern summaries with sample thresholds.
+- **Phase 4 — local intelligence:** cycle-day energy and stress/sleep comparisons, descriptive only and without diagnostic or causal claims.
+- **Phase 5 — reminders:** five optional daily local reminders, individual switches, permission handling and local settings persistence.
+- **Phase 6 — privacy and reliability (in progress):** local data deletion and schema checks are implemented. Encrypted export/restore, deeper migration tests and physical-device verification remain.
+- **Phase 7 — release (not started):** production build, device QA, accessibility and release readiness.
 
 ## Privacy and safety
 
-Avelune is designed for local-only use: no account, analytics SDK, remote API, or cloud sync. The database key is generated on-device and stored in SecureStore. Never log, commit, or expose it.
+Avelune is designed for local-only use: no account, analytics SDK, remote API or cloud sync. The database key is generated on-device and stored in SecureStore. Android backup is disabled in app configuration. These settings still require verification in a native build.
 
-This is not a completed security certification. Before storing real sensitive health records, review backup behavior, key lifecycle, device compromise assumptions, and export/restore. The app is not a medical device; cycle estimates are approximate and must not be presented as diagnosis, fertility guarantees, or contraception.
+Data deletion clears profile, cycle, wellness, meal and app settings records. It does not uninstall the app or erase the database encryption key.
+
+No encrypted export/restore feature is available yet. Do not treat ordinary file exports or device backups as a secure health-data backup.
+
+Avelune is not a medical device. Cycle estimates are approximate and must not be presented as diagnosis, fertility guarantees or contraception guidance.

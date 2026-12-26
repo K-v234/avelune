@@ -1,6 +1,7 @@
 import { DEFAULT_REMINDERS, formatReminderTime, validateReminderConfig } from '../reminderConfig';
 describe('reminder configuration', () => {
-  it('provides the five intended local daily reminder defaults', () => {
+  it('keeps all reminders off until the user opts in', () => {
+    expect(DEFAULT_REMINDERS.map(item => item.enabled)).toEqual([false, false, false, false, false]);
     expect(DEFAULT_REMINDERS.map(item => [item.hour, item.minute])).toEqual([[8, 0], [10, 30], [13, 0], [18, 0], [21, 30]]);
     expect(() => validateReminderConfig(DEFAULT_REMINDERS)).not.toThrow();
   });
