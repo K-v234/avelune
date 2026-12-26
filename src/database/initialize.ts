@@ -17,12 +17,27 @@ async function getOrCreateDatabaseKey(): Promise<string> {
   return key;
 }
 
+async function assertDatabaseIntegrity(db: SQLite.SQLiteDatabase, phase: string): Promise<void> {
+  const quickCheck = await db.getAllAsync<{ quick_check: string }>('PRAGMA quick_check;');
+  if (quickCheck.length !== 1 || quickCheck[0].quick_check !== 'ok') {
+    throw new Error(`Avelune database integrity check failed during ${phase}. Access stopped to protect your records.`);
+  }
+  const foreignKeyIssues = await db.getAllAsync<{ table: string; rowid: number; parent: string; fkid: number }>('PRAGMA foreign_key_check;');
+  if (foreignKeyIssues.length) {
+    const first = foreignKeyIssues[0];
+    throw new Error(`Avelune found an inconsistent relationship in ${first.table}. Access stopped to protect your records.`);
+  }
+}
+
 export async function initializeDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
   const key = await getOrCreateDatabaseKey();
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version;');
   if (!cipher?.cipher_version) throw new Error('Encrypted database support is unavailable. Install an Avelune native development build.');
 
+  // Enforce relational integrity before applying migrations or exposing repositories.
+  await db.execAsync('PRAGMA foreign_keys = ON;');
+  await db.execAsync('PRAGMA busy_timeout = 5000;');
   const current = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
   const version = current?.user_version ?? 0;
   if (version > DATABASE_SCHEMA_VERSION) throw new Error('This database belongs to a newer Avelune version. Update the app before opening it.');
@@ -39,5 +54,7 @@ export async function initializeDatabase(db: SQLite.SQLiteDatabase): Promise<voi
     }
     await db.execAsync(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION};`);
   });
+
   await db.execAsync('PRAGMA foreign_keys = ON;');
+  await assertDatabaseIntegrity(db, 'startup');
 }

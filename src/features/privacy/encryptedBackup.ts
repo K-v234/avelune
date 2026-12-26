@@ -37,6 +37,22 @@ function sqlString(value: string): string {
   return "'" + value.replace(/'/g, "''") + "'";
 }
 
+export function assertIntegrityResults(results: readonly { integrity_check: string }[], context: string): void {
+  if (results.length !== 1 || results[0].integrity_check !== 'ok') {
+    throw new Error(`${context} failed SQLite integrity verification. Your current data has not been changed.`);
+  }
+}
+
+export function assertNoForeignKeyViolations(
+  violations: readonly { table: string; rowid: number | null; parent: string; fkid: number }[],
+  context: string,
+): void {
+  if (violations.length) {
+    const first = violations[0];
+    throw new Error(`${context} contains a foreign-key violation in ${first.table}. Your current data has not been changed.`);
+  }
+}
+
 function assertNativePlatform(): void {
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
     throw new Error('Encrypted database backup is available in the Android and iOS app builds only.');
@@ -94,9 +110,9 @@ async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promis
   }
 
   const integrity = await db.getAllAsync<{ integrity_check: string }>(`PRAGMA ${alias}.integrity_check`);
-  if (integrity.length !== 1 || integrity[0].integrity_check !== 'ok') {
-    throw new Error('The backup failed SQLite integrity verification. Your current data has not been changed.');
-  }
+  assertIntegrityResults(integrity, 'The selected backup');
+  const foreignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(`PRAGMA ${alias}.foreign_key_check`);
+  assertNoForeignKeyViolations(foreignKeys, 'The selected backup');
 
   const actualTables = await db.getAllAsync<{ name: string }>(
     `SELECT name FROM ${alias}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
@@ -140,9 +156,7 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
     outputUri = fileUriFromNativePath(outputPath);
     await assertSQLCipher(db);
     const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
-    if (sourceIntegrity.length !== 1 || sourceIntegrity[0].integrity_check !== 'ok') {
-      throw new Error('Avelune’s current database did not pass integrity verification. No backup was created.');
-    }
+    assertIntegrityResults(sourceIntegrity, 'Avelune’s current database');
 
     await attachBackup(db, outputPath, passphrase, EXPORT_ALIAS);
     attached = true;
@@ -225,6 +239,12 @@ export async function restoreEncryptedBackup(
       );
       if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
         throw new Error('The restored database did not pass its final schema check.');
+      }
+      const restoredForeignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
+      assertNoForeignKeyViolations(restoredForeignKeys, 'Restored Avelune data');
+      const restoredIntegrity = await db.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
+      if (restoredIntegrity.length !== 1 || restoredIntegrity[0].quick_check !== 'ok') {
+        throw new Error('Restored Avelune data failed its database integrity check. The restore was rolled back.');
       }
     });
   } finally {

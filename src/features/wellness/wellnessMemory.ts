@@ -17,8 +17,14 @@ export function buildWellnessMemory(patterns: WellnessPatterns, symptoms: Sympto
     const label = SYMPTOM_LABELS[topSymptom[0] as keyof typeof SYMPTOM_LABELS];
     memories.push({ id: 'symptom', title: 'Most recorded body note', detail: `${label} is the symptom you logged most often in this recent history (${topSymptom[1]} entries).`, sampleSize: topSymptom[1] });
   }
-  if (patterns.periodComparisonAvailable && patterns.periodDayAverageEnergy !== null && patterns.nonPeriodDayAverageEnergy !== null) memories.push({ id: 'cycle-energy', title: 'Energy across your cycle', detail: `Your recorded energy averaged ${patterns.periodDayAverageEnergy}/5 on period days and ${patterns.nonPeriodDayAverageEnergy}/5 on other logged days. This describes entries; it is not a cause or prediction.`, sampleSize: 6 });
-  if (patterns.stressSleepComparisonAvailable && patterns.highStressSleepMinutes !== null && patterns.lowerStressSleepMinutes !== null) memories.push({ id: 'stress-sleep', title: 'Stress and sleep logs', detail: `You logged an average of ${(patterns.highStressSleepMinutes / 60).toFixed(1)} hours of sleep on higher-stress days and ${(patterns.lowerStressSleepMinutes / 60).toFixed(1)} hours on lower-stress days. These entries do not show that one causes the other.`, sampleSize: 6 });
+  if (patterns.periodComparisonAvailable && patterns.periodDayAverageEnergy !== null && patterns.nonPeriodDayAverageEnergy !== null) {
+    const sampleSize = patterns.periodDayEnergySampleSize + patterns.nonPeriodDayEnergySampleSize;
+    memories.push({ id: 'cycle-energy', title: 'Energy across your cycle', detail: `Your recorded energy averaged ${patterns.periodDayAverageEnergy}/5 on period days and ${patterns.nonPeriodDayAverageEnergy}/5 on other logged days. This describes entries; it is not a cause or prediction.`, sampleSize });
+  }
+  if (patterns.stressSleepComparisonAvailable && patterns.highStressSleepMinutes !== null && patterns.lowerStressSleepMinutes !== null) {
+    const sampleSize = patterns.highStressSleepSampleSize + patterns.lowerStressSleepSampleSize;
+    memories.push({ id: 'stress-sleep', title: 'Stress and sleep logs', detail: `You logged an average of ${(patterns.highStressSleepMinutes / 60).toFixed(1)} hours of sleep on higher-stress days and ${(patterns.lowerStressSleepMinutes / 60).toFixed(1)} hours on lower-stress days. These entries do not show that one causes the other.`, sampleSize });
+  }
   const slots = new Map<string, number>();
   checkins.forEach(item => slots.set(item.slot, (slots.get(item.slot) ?? 0) + 1));
   const topSlot = [...slots.entries()].sort((a, b) => b[1] - a[1])[0];
