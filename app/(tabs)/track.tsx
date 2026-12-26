@@ -107,7 +107,7 @@ export default function TrackScreen() {
           <Card style={{ gap: 12 }}>
             <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Edit a flow entry</Text>
             <Text style={{ color: colors.muted, fontSize: 12 }}>Choose a logged day below to correct its flow. You can also add a missing day within the selected period.</Text>
-            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, selectedCycle.id, selectedDate, flow); }, 'The flow entry has been saved.') style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, selectedCycle.id, selectedDate, flow); }, 'The flow entry has been saved.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: colors.plum, fontWeight: '700' }}>Save flow for {selectedDate}</Text>
             </Pressable>
           </Card>
