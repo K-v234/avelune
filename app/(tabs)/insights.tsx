@@ -8,6 +8,7 @@ import { colors, spacing } from '@/constants/theme';
 import { listWellness, type DailyWellness } from '@/features/wellness/wellnessRepository';
 import { buildWellnessPatterns } from '@/features/wellness/wellnessPatterns';
 import { listRecentMeals, type MealEntry } from '@/features/wellness/mealRepository';
+import { listCycles, listPeriodDays } from '@/features/cycle/cycleRepository';
 
 const moodLabels: Record<string, string> = { great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', difficult: 'Difficult' };
 
@@ -15,21 +16,24 @@ export default function InsightsScreen() {
   const db = useSQLiteContext();
   const [records, setRecords] = useState<DailyWellness[]>([]);
   const [meals, setMeals] = useState<MealEntry[]>([]);
+  const [periodDates, setPeriodDates] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [wellness, recentMeals] = await Promise.all([listWellness(db, 30), listRecentMeals(db, 12)]);
+      const [wellness, recentMeals, cycles] = await Promise.all([listWellness(db, 30), listRecentMeals(db, 12), listCycles(db)]);
+      const days = await Promise.all(cycles.map(cycle => listPeriodDays(db, cycle.id)));
       setRecords(wellness);
       setMeals(recentMeals);
+      setPeriodDates(days.flat().map(day => day.date));
     } catch {
       Alert.alert('Could not load', 'Your private wellness history could not be loaded.');
     } finally { setLoading(false); }
   }, [db]);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
-  const patterns = useMemo(() => buildWellnessPatterns(records), [records]);
+  const patterns = useMemo(() => buildWellnessPatterns(records, periodDates), [records, periodDates]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -62,6 +66,10 @@ export default function InsightsScreen() {
               {(['great', 'good', 'okay', 'low', 'difficult'] as const).map(mood => <View key={mood} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 }}>
                 <Text style={{ color: colors.ink }}>{moodLabels[mood]}</Text><Text style={{ color: colors.plum, fontWeight: '700' }}>{patterns.moodCounts[mood]}</Text>
               </View>)}
+            </Card>
+            <Card style={{ gap: 8 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle and energy</Text>
+              {patterns.periodComparisonAvailable ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Average logged energy on period days: {patterns.periodDayAverageEnergy} / 5. On other logged days: {patterns.nonPeriodDayAverageEnergy} / 5. This is a personal description, not a prediction or medical conclusion.</Text> : <Text style={{ color: colors.muted, fontSize: 13 }}>A cycle-day energy comparison appears after at least three energy logs on recorded period days and three on other days.</Text>}
             </Card>
             <Card style={{ gap: 8 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your observations</Text>

@@ -31,6 +31,17 @@ describe('wellness pattern summaries', () => {
     expect(result.lowerStressSleepMinutes).toBeNull();
   });
 
+  it('compares energy on recorded period days only with enough entries in both groups', () => {
+    const records = [
+      ...[2, 3, 2].map((energy, i) => record('2026-02-0' + (i + 1), { energy })),
+      ...[4, 5, 4].map((energy, i) => record('2026-02-1' + (i + 1), { energy })),
+    ];
+    const result = buildWellnessPatterns(records, ['2026-02-01', '2026-02-02', '2026-02-03']);
+    expect(result.periodComparisonAvailable).toBe(true);
+    expect(result.periodDayAverageEnergy).toBeCloseTo(2.33, 1);
+    expect(result.nonPeriodDayAverageEnergy).toBeCloseTo(4.33, 1);
+  });
+
   it('compares logged sleep groups only after sufficient observations', () => {
     const records = [
       ...[400, 420, 440].map((sleep, i) => record('2026-01-0' + (i + 1), { stress: 4, sleep_minutes: sleep })),
