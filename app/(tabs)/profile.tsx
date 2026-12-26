@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View, Pressable, TextInput } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -15,7 +15,16 @@ export default function ProfileScreen() {
   const [reminders, setReminders] = useState<ReminderConfig[]>(DEFAULT_REMINDERS);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
-  const refresh = useCallback(async () => setReminders(await getReminderConfig(db)), [db]);
+  const [displayName, setDisplayName] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const refresh = useCallback(async () => {
+    const [config, profile] = await Promise.all([
+      getReminderConfig(db),
+      db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
+    ]);
+    setReminders(config);
+    setDisplayName(profile?.display_name ?? '');
+  }, [db]);
   useFocusEffect(useCallback(() => { refresh().catch(() => Alert.alert('Could not load settings', 'Please reopen this screen and try again.')); }, [refresh]));
 
   const toggleReminder = async (id: ReminderConfig['id'], enabled: boolean) => {
@@ -33,6 +42,23 @@ export default function ProfileScreen() {
       setReminders(next);
     } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
     finally { setBusyId(null); }
+  };
+
+  const saveDisplayName = async () => {
+    if (savingName) return;
+    setSavingName(true);
+    try {
+      await db.runAsync(
+        'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
+        displayName.trim() || null,
+        new Date().toISOString(),
+      );
+      Alert.alert('Saved', 'Your profile name has been updated.');
+    } catch {
+      Alert.alert('Could not save', 'Your profile name was not changed. Please try again.');
+    } finally {
+      setSavingName(false);
+    }
   };
 
   const confirmDelete = () => Alert.alert('Delete all personal data?', 'This permanently deletes your profile, cycle history, wellness entries, meals and reminder preferences from this device. This cannot be undone.', [
@@ -56,6 +82,12 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Profile & privacy</Text>
           <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>Avelune stays on this device. Choose gentle reminders that fit your day.</Text>
         </View>
+        <Card style={{ gap: 10 }}>
+          <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your profile</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>Change the name shown on your home screen. This stays on this device.</Text>
+          <TextInput value={displayName} onChangeText={setDisplayName} maxLength={60} placeholder="Your name (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <Pressable disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
+        </Card>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
