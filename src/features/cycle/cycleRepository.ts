@@ -36,10 +36,11 @@ export async function startPeriod(db: SQLiteDatabase, startDate = today()): Prom
   if (startDate > today()) throw new Error('A period start date cannot be in the future.');
   const active = await db.getFirstAsync<{ id: number }>('SELECT id FROM cycles WHERE end_date IS NULL LIMIT 1');
   if (active) throw new Error('There is already an active period. End it before starting another.');
-  const previous = await db.getFirstAsync<{ start_date: string }>(
-    'SELECT start_date FROM cycles ORDER BY start_date DESC LIMIT 1',
+  const previous = await db.getFirstAsync<{ start_date: string; end_date: string | null }>(
+    'SELECT start_date, end_date FROM cycles ORDER BY start_date DESC LIMIT 1',
   );
   if (previous && startDate <= previous.start_date) throw new Error('A new period must start after the previous period.');
+  if (previous?.end_date && startDate <= previous.end_date) throw new Error('A new period cannot overlap the previous period.');
   const now = new Date().toISOString();
   let cycleId = 0;
   await db.withTransactionAsync(async () => {
@@ -63,6 +64,8 @@ export async function logPeriodDay(db: SQLiteDatabase, cycleId: number, date: st
   if (!cycle) throw new Error('Cycle not found.');
   if (date < cycle.start_date || (cycle.end_date && date > cycle.end_date)) throw new Error('Date is outside this period.');
   if (!['spotting', 'light', 'medium', 'heavy'].includes(flow)) throw new Error('Choose a valid flow level.');
+  const existingDay = await db.getFirstAsync<{ cycle_id: number }>('SELECT cycle_id FROM period_days WHERE date = ?', date);
+  if (existingDay && existingDay.cycle_id !== cycleId) throw new Error('This date is already recorded in another period.');
   await db.runAsync(
     `INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)
      ON CONFLICT(date) DO UPDATE SET flow = excluded.flow`,
