@@ -1,21 +1,47 @@
 import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { colors } from '@/constants/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, spacing } from '@/constants/theme';
+
+type Destination = 'loading' | 'onboarding' | 'tabs' | 'error';
 
 export default function Index() {
   const db = useSQLiteContext();
-  const [destination, setDestination] = useState<'onboarding' | '(tabs)' | null>(null);
+  const [destination, setDestination] = useState<Destination>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     let active = true;
+    setDestination('loading');
     db.getFirstAsync<{ id: number }>('SELECT id FROM profile WHERE id = 1')
-      .then(profile => { if (active) setDestination(profile ? '(tabs)' : 'onboarding'); })
-      .catch(() => { if (active) setDestination('onboarding'); });
+      .then(profile => { if (active) setDestination(profile ? 'tabs' : 'onboarding'); })
+      .catch(error => {
+        if (!active) return;
+        setErrorMessage(error instanceof Error ? error.message : 'The encrypted local database could not be opened.');
+        setDestination('error');
+      });
     return () => { active = false; };
-  }, [db]);
+  }, [db, attempt]);
 
-  if (destination) return <Redirect href={destination === 'onboarding' ? '/onboarding' : '/(tabs)'} />;
+  if (destination === 'tabs') return <Redirect href="/(tabs)" />;
+  if (destination === 'onboarding') return <Redirect href="/onboarding" />;
+
+  if (destination === 'error') {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: spacing.lg, gap: 14 }}>
+        <Text style={{ color: colors.plum, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>AVELUNE · DATABASE</Text>
+        <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>Your private data could not be opened</Text>
+        <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>Avelune stopped instead of opening an empty profile, so your existing records are not overwritten. Make sure you are using the supported Avelune Android build, then try again.</Text>
+        <Text selectable style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>{errorMessage}</Text>
+        <Pressable onPress={() => setAttempt(value => value + 1)} style={{ backgroundColor: colors.plum, borderRadius: 14, padding: 15, alignItems: 'center' }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Try again</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.plum} /></View>;
 }
