@@ -86,7 +86,7 @@ export default function CalendarScreen() {
                 return (
                   <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (isLogged ? ', period logged' : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, minHeight: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: isSelected ? colors.plum : 'transparent', opacity: inMonth ? 1 : 0.35 }}>
                     <Text style={{ color: isSelected ? '#FFFFFF' : colors.ink, fontSize: 13, fontWeight: date === today ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
-                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: isLogged ? (isSelected ? '#FFFFFF' : colors.plum) : isPredicted ? (isSelected ? '#FFFFFF' : colors.rose) : 'transparent' }} />
+                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: isLogged ? (isSelected ? '#FFFFFF' : colors.plum) : isPredicted ? (isSelected ? '#FFFFFF' : colors.blush) : 'transparent' }} />
                   </Pressable>
                 );
               })}
@@ -94,7 +94,7 @@ export default function CalendarScreen() {
           ))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
             <Text style={{ color: colors.muted, fontSize: 11 }}>● Logged period</Text>
-            <Text style={{ color: colors.rose, fontSize: 11 }}>● Estimate</Text>
+            <Text style={{ color: colors.blush, fontSize: 11 }}>● Estimate</Text>
           </View>
           <View style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 12, gap: 4 }}>
             <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>{selectedDate}</Text>
