@@ -1,4 +1,4 @@
-import { assertSafeToCreateDatabaseKey } from '../initialize';
+import { assertSafeToCreateDatabaseKey } from '../keyRecovery';
 
 describe('database encryption key recovery guard', () => {
   it('allows first-run key creation when no database file exists', () => {
