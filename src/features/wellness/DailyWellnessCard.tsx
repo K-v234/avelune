@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -22,7 +22,7 @@ function numericValue(value: string): number | null {
 export function DailyWellnessCard({ date }: { date: string }) {
   const db = useSQLiteContext();
   const [mood, setMood] = useState<Mood | null>(null);
-  const [energy, setEnergy] = useState('3');
+  const [energy, setEnergy] = useState('');
   const [stress, setStress] = useState('3');
   const [water, setWater] = useState('0');
   const [sleep, setSleep] = useState('');
@@ -42,7 +42,6 @@ export function DailyWellnessCard({ date }: { date: string }) {
   }, [db, date]);
 
   useFocusEffect(useCallback(() => { load().catch(() => Alert.alert('Could not load', 'Wellness entry could not be loaded.')); }, [load]));
-  useEffect(() => { load().catch(() => undefined); }, [load]);
 
   async function save() {
     if (busy) return;
