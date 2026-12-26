@@ -23,6 +23,17 @@ describe('cycle calculations', () => {
     expect(averageCycleLength(records)).toBe(28);
   });
 
+  it('uses the median so one unusual interval does not dominate the estimate', () => {
+    const records = [
+      cycle(1, '2026-01-01'),
+      cycle(2, '2026-01-29'),
+      cycle(3, '2026-02-26'),
+      cycle(4, '2026-04-05'),
+    ];
+    expect(averageCycleLength(records)).toBe(28);
+    expect(estimateNextPeriod(records)?.cycleLength).toBe(28);
+  });
+
   it('does not estimate until there are at least two period starts', () => {
     expect(estimateNextPeriod([cycle(1, '2026-01-01')])).toBeNull();
   });
