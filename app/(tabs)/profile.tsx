@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { withDatabaseLock } from '@/database/transactions';
 import { Alert, ScrollView, Switch, Text, View, Pressable, TextInput } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -88,11 +89,11 @@ export default function ProfileScreen() {
     if (savingName) return;
     setSavingName(true);
     try {
-      await db.runAsync(
+      await withDatabaseLock(db, () => db.runAsync((
         'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
         displayName.trim() || null,
         new Date().toISOString(),
-      );
+      ));
       Alert.alert('Saved', 'Your profile name has been updated.');
     } catch {
       Alert.alert('Could not save', 'Your profile name was not changed. Please try again.');
