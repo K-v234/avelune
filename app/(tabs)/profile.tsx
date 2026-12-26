@@ -11,6 +11,8 @@ import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifica
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
 import { createEncryptedBackup, pickEncryptedBackup, restoreEncryptedBackup } from '@/features/privacy/encryptedBackup';
+import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
+import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
@@ -170,6 +172,8 @@ export default function ProfileScreen() {
           <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
         </Card>
+        <DoctorVisitCard />
+        <PersonalLibraryCard />
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>

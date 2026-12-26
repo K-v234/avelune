@@ -17,14 +17,17 @@ const TABLE_COLUMNS = {
   period_days: ['id', 'cycle_id', 'date', 'flow', 'created_at'],
   daily_wellness: ['date', 'mood', 'energy', 'stress', 'water_ml', 'sleep_minutes', 'activity_minutes', 'note', 'created_at', 'updated_at'],
   meal_entries: ['id', 'date', 'meal_type', 'description', 'created_at', 'updated_at'],
+  symptom_entries: ['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at'],
+  doctor_visit_notes: ['id', 'visit_date', 'clinician', 'reason', 'questions', 'notes', 'follow_up_date', 'created_at', 'updated_at'],
+  knowledge_entries: ['id', 'category', 'title', 'content', 'created_at', 'updated_at'],
 } as const;
 
 type BackupTable = keyof typeof TABLE_COLUMNS;
 const RESTORE_ORDER: BackupTable[] = [
-  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries',
+  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries',
 ];
 const DELETE_ORDER: BackupTable[] = [
-  'period_days', 'meal_entries', 'daily_wellness', 'cycles', 'profile', 'app_settings', 'app_meta',
+  'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
 ];
 
 let operationInProgress = false;
@@ -124,15 +127,16 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
   if (operationInProgress) throw new Error('Another backup or restore operation is already running.');
   operationInProgress = true;
 
-  const sourcePath = requireDatabaseFilePath(db);
-  const randomBytes = await Crypto.getRandomBytesAsync(6);
-  const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
-  const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
-  const outputUri = fileUriFromNativePath(outputPath);
+  let outputUri: string | null = null;
   let attached = false;
   let succeeded = false;
 
   try {
+    const sourcePath = requireDatabaseFilePath(db);
+    const randomBytes = await Crypto.getRandomBytesAsync(8);
+    const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
+    const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
+    outputUri = fileUriFromNativePath(outputPath);
     await assertSQLCipher(db);
     const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
     if (sourceIntegrity.length !== 1 || sourceIntegrity[0].integrity_check !== 'ok') {
@@ -151,8 +155,10 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
       try { await db.execAsync(`DETACH DATABASE ${EXPORT_ALIAS};`); } catch { /* Preserve the original export error. */ }
     }
     if (!succeeded) {
-      const file = new File(outputUri);
-      if (file.exists) file.delete();
+      if (outputUri) {
+        const file = new File(outputUri);
+        if (file.exists) file.delete();
+      }
     }
     operationInProgress = false;
   }
@@ -220,9 +226,10 @@ export async function restoreEncryptedBackup(
       }
     });
   } finally {
-    if (attached) {
-      await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
+    try {
+      if (attached) await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
+    } finally {
+      operationInProgress = false;
     }
-    operationInProgress = false;
   }
 }

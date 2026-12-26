@@ -39,19 +39,19 @@ npx eas build --platform android --profile preview
 
 ## Implementation status
 
-- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema (v5), SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
-- **Phase 2 — cycle tracking:** period start/end and daily flow records, historical dates, calendar, median-based estimates and input validation. Broader integrity and migration tests remain.
+- **Phase 1 — foundation:** Expo Router shell, five-tab navigation, local profile onboarding, versioned SQLite schema (v6), SQLCipher startup gate, SecureStore database key and GitHub Actions checks.
+- **Phase 2 — cycle tracking:** period start/end, daily flow and symptom logs, historical dates, calendar, median-based estimates and input validation.
 - **Phase 3 — daily wellness:** mood, energy, stress, hydration, sleep, activity, notes, meal journal and descriptive pattern summaries with sample thresholds.
 - **Phase 4 — local intelligence:** cycle-day energy and stress/sleep comparisons, descriptive only and without diagnostic or causal claims.
 - **Phase 5 — reminders:** five optional daily local reminders, individual switches, permission handling and local settings persistence.
-- **Phase 6 — privacy and reliability:** local data deletion, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. Android emulator checks are part of CI; physical-device verification remains a release gate.
+- **Phase 6 — privacy and reliability:** local data deletion across every user-content table, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. Android emulator checks are part of CI; physical-device verification remains a release gate.
 - **Phase 7 — release (in progress):** automated native Android compilation and emulator smoke tests are configured. A signed EAS release still requires the repository's `EXPO_TOKEN` and `EAS_PROJECT_ID` secrets, and final physical-device QA.
 
 ## Privacy and safety
 
-Avelune is designed for local-only use: no account, analytics SDK, remote API or cloud sync. The database key is generated on-device and stored in SecureStore. Android backup is disabled in app configuration. These settings still require verification in a native build.
+Avelune is designed for local-only use: no account, analytics SDK, remote API or cloud sync. Symptom logs, doctor visit preparation and personal library notes stay in the local encrypted database. The database key is generated on-device and stored in SecureStore. Android backup is disabled in app configuration. These settings still require verification in a native build.
 
-Data deletion clears profile, cycle, wellness, meal and app settings records. It does not uninstall the app or erase the database encryption key.
+Data deletion clears profile, cycle, symptom, wellness, meal, doctor visit, personal library and app settings records. It does not uninstall the app or erase the database encryption key.
 
 Encrypted backups use SQLCipher database export and a user-supplied passphrase. The passphrase is not stored by Avelune. Restores accept only schema-compatible Avelune backup files, validate database integrity and table structure before writing, and replace data rows transactionally. Losing the passphrase makes a backup unrecoverable. Backups should still be stored in a location the user controls.
 
