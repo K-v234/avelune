@@ -17,7 +17,7 @@ export default function OnboardingScreen() {
       return;
     }
     try {
-      await withDatabaseLock(db, () => db.runAsync((
+      await withDatabaseLock(db, () => db.runAsync(
         'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
         displayName.trim() || null,
         new Date().toISOString()
