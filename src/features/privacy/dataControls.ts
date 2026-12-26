@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 /** Clears every user-entered record while retaining the schema and device encryption key. */
 export async function deleteAllPersonalData(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync('PRAGMA secure_delete = ON;');
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM symptom_entries');
     await db.runAsync('DELETE FROM period_days');
@@ -13,4 +14,5 @@ export async function deleteAllPersonalData(db: SQLiteDatabase): Promise<void> {
     await db.runAsync('DELETE FROM profile');
     await db.runAsync('DELETE FROM app_settings');
   });
+  await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE);');
 }

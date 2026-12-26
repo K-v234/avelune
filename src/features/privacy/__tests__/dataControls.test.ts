@@ -5,12 +5,15 @@ describe('delete all personal data', () => {
   it('clears every user-content table inside one transaction without dropping the schema', async () => {
     const calls: string[] = [];
     const db = {
+      execAsync: async (sql: string) => { calls.push(sql); },
       withTransactionAsync: async (task: () => Promise<void>) => { calls.push('BEGIN'); await task(); calls.push('COMMIT'); },
       runAsync: async (sql: string) => { calls.push(sql); return { changes: 1 }; },
     } as unknown as SQLiteDatabase;
     await deleteAllPersonalData(db);
-    expect(calls[0]).toBe('BEGIN');
-    expect(calls.at(-1)).toBe('COMMIT');
+    expect(calls[0]).toBe('PRAGMA secure_delete = ON;');
+    expect(calls[1]).toBe('BEGIN');
+    expect(calls.at(-2)).toBe('COMMIT');
+    expect(calls.at(-1)).toBe('PRAGMA wal_checkpoint(TRUNCATE);');
     expect(calls.slice(1, -1)).toEqual([
       'DELETE FROM symptom_entries',
       'DELETE FROM period_days',

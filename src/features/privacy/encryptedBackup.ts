@@ -233,3 +233,17 @@ export async function restoreEncryptedBackup(
     }
   }
 }
+
+
+/** Remove only app-private backup files beside the local database. Exported copies are user-owned. */
+export async function deleteLocalEncryptedBackups(db: SQLiteDatabase): Promise<void> {
+  if (!db.databasePath || db.databasePath === ':memory:') return;
+  const databaseFile = new File(db.databasePath);
+  const directory = databaseFile.parentDirectory;
+  if (!directory.exists) return;
+  for (const entry of directory.list()) {
+    if (entry instanceof File && entry.name.toLowerCase().endsWith('.avlbackup')) {
+      entry.delete();
+    }
+  }
+}

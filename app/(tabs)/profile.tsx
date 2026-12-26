@@ -10,7 +10,7 @@ import { getReminderConfig, saveReminderConfig } from '@/features/reminders/remi
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
-import { createEncryptedBackup, pickEncryptedBackup, restoreEncryptedBackup } from '@/features/privacy/encryptedBackup';
+import { createEncryptedBackup, deleteLocalEncryptedBackups, pickEncryptedBackup, restoreEncryptedBackup } from '@/features/privacy/encryptedBackup';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
@@ -147,6 +147,7 @@ export default function ProfileScreen() {
       void (async () => {
         try {
           await cancelAveluneReminders();
+          await deleteLocalEncryptedBackups(db);
           await deleteAllPersonalData(db);
           router.replace('/onboarding');
         } catch { Alert.alert('Deletion incomplete', 'Avelune could not delete all local data. Please try again before sharing or handing over this device.'); }
@@ -197,7 +198,7 @@ export default function ProfileScreen() {
         </Card>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Delete personal data</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your empty encrypted database remains ready for a fresh start.</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your encrypted database remains ready for a fresh start. App-private backup copies are also deleted; copies saved elsewhere are not affected.</Text>
           <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: '#C96C78', borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: '#A44352', fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
       </ScrollView>

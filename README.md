@@ -51,7 +51,7 @@ npx eas build --platform android --profile preview
 
 Avelune is designed for local-only use: no account, analytics SDK, remote API or cloud sync. Symptom logs, doctor visit preparation and personal library notes stay in the local encrypted database. The database key is generated on-device and stored in SecureStore. Android backup is disabled in app configuration. These settings still require verification in a native build.
 
-Data deletion clears profile, cycle, symptom, wellness, meal, doctor visit, personal library and app settings records. It does not uninstall the app or erase the database encryption key.
+Data deletion clears profile, cycle, symptom, wellness, meal, doctor visit, personal library and app settings records, enables SQLite secure-delete for the operation, checkpoints the WAL, and removes app-private backup copies. Externally saved backup files remain under the user's control. It does not uninstall the app or erase the database encryption key.
 
 Encrypted backups use SQLCipher database export and a user-supplied passphrase. The passphrase is not stored by Avelune. Restores accept only schema-compatible Avelune backup files, validate database integrity and table structure before writing, and replace data rows transactionally. Losing the passphrase makes a backup unrecoverable. Backups should still be stored in a location the user controls.
 
