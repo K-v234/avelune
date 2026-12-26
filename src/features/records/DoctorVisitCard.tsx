@@ -15,7 +15,7 @@ export function DoctorVisitCard() {
   const db = useSQLiteContext();
   const [visits, setVisits] = useState<DoctorVisitNote[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [visitDate, setVisitDate] = useState(toLocalDate(new Date()));
+  const [visitDate, setVisitDate] = useState<string>(toLocalDate(new Date()));
   const [followUpDate, setFollowUpDate] = useState('');
   const [clinician, setClinician] = useState('');
   const [reason, setReason] = useState('');
