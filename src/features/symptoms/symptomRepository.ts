@@ -57,7 +57,7 @@ export async function saveSymptom(
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Symptom notes must be 500 characters or fewer.');
   const now = new Date().toISOString();
-  await withDatabaseLock(db, () => db.runAsync((
+  await withDatabaseLock(db, () => db.runAsync(
     `INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(date, symptom) DO UPDATE SET
@@ -68,5 +68,5 @@ export async function saveSymptom(
 
 export async function deleteSymptom(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid symptom entry.');
-  await withDatabaseLock(db, () => db.runAsync(('DELETE FROM symptom_entries WHERE id = ?', id));
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM symptom_entries WHERE id = ?', id));
 }
