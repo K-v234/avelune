@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from '@/database/schema';
+import { withDatabaseLock } from '@/database/transactions';
 
 const EXPORT_ALIAS = 'avelune_export';
 const RESTORE_ALIAS = 'avelune_restore';
@@ -149,6 +150,7 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
   let succeeded = false;
 
   try {
+    return await withDatabaseLock(db, async () => {
     const sourcePath = requireDatabaseFilePath(db);
     const randomBytes = await Crypto.getRandomBytesAsync(8);
     const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
@@ -176,6 +178,9 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
         if (file.exists) file.delete();
       }
     }
+    }
+    });
+  } finally {
     operationInProgress = false;
   }
 }
@@ -210,49 +215,51 @@ export async function restoreEncryptedBackup(
   if (operationInProgress) throw new Error('Another backup or restore operation is already running.');
   operationInProgress = true;
 
-  let attached = false;
   try {
-    await assertSQLCipher(db);
-    const backupPath = nativePathFromUri(backupUri);
-    const file = new File(backupUri);
-    if (!file.exists) throw new Error('The selected backup file is no longer available.');
-    const info = file.info();
-    if (!info.size || info.size < 100 || info.size > MAX_BACKUP_BYTES) {
-      throw new Error('The backup file is empty or exceeds the 250 MB import limit.');
-    }
+    await withDatabaseLock(db, async () => {
+      let attached = false;
+      try {
+        await assertSQLCipher(db);
+        const backupPath = nativePathFromUri(backupUri);
+        const file = new File(backupUri);
+        if (!file.exists) throw new Error('The selected backup file is no longer available.');
+        const info = file.info();
+        if (!info.size || info.size < 100 || info.size > MAX_BACKUP_BYTES) {
+          throw new Error('The backup file is empty or exceeds the 250 MB import limit.');
+        }
 
-    await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
-    attached = true;
-    await validateAttachedBackup(db, RESTORE_ALIAS);
+        await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
+        attached = true;
+        await validateAttachedBackup(db, RESTORE_ALIAS);
 
-    // Only rows are replaced. The app's current schema, indexes, and encryption key remain intact.
-    await db.withExclusiveTransactionAsync(async txn => {
-      await txn.execAsync('PRAGMA defer_foreign_keys = ON;');
-      for (const table of DELETE_ORDER) {
-        await txn.execAsync(`DELETE FROM main."${table}";`);
-      }
-      for (const table of RESTORE_ORDER) {
-        await txn.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
-      }
-      const restoredVersion = await txn.getFirstAsync<{ value: string }>(
-        "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
-      );
-      if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
-        throw new Error('The restored database did not pass its final schema check.');
-      }
-      const restoredForeignKeys = await txn.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
-      assertNoForeignKeyViolations(restoredForeignKeys, 'Restored Avelune data');
-      const restoredIntegrity = await txn.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
-      if (restoredIntegrity.length !== 1 || restoredIntegrity[0].quick_check !== 'ok') {
-        throw new Error('Restored Avelune data failed its database integrity check. The restore was rolled back.');
+        // Keep restore on the already-keyed connection and block every app-owned write until detach.
+        await db.withTransactionAsync(async () => {
+          await db.execAsync('PRAGMA defer_foreign_keys = ON;');
+          for (const table of DELETE_ORDER) {
+            await db.execAsync(`DELETE FROM main."${table}";`);
+          }
+          for (const table of RESTORE_ORDER) {
+            await db.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
+          }
+          const restoredVersion = await db.getFirstAsync<{ value: string }>(
+            "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
+          );
+          if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
+            throw new Error('The restored database did not pass its final schema check.');
+          }
+          const restoredForeignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
+          assertNoForeignKeyViolations(restoredForeignKeys, 'Restored Avelune data');
+          const restoredIntegrity = await db.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
+          if (restoredIntegrity.length !== 1 || restoredIntegrity[0].quick_check !== 'ok') {
+            throw new Error('Restored Avelune data failed its database integrity check. The restore was rolled back.');
+          }
+        });
+      } finally {
+        if (attached) await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
       }
     });
   } finally {
-    try {
-      if (attached) await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
-    } finally {
-      operationInProgress = false;
-    }
+    operationInProgress = false;
   }
 }
 
