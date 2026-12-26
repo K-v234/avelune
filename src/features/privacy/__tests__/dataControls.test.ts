@@ -5,7 +5,7 @@ function database(remaining = 0, busy = 0) {
   const calls: string[] = [];
   const db = {
     execAsync: async (sql: string) => { calls.push(sql); },
-    withTransactionAsync: async (task: () => Promise<void>) => { calls.push('BEGIN'); await task(); calls.push('COMMIT'); },
+    withTransactionAsync: async (task: () => Promise<void>) => { calls.push('BEGIN'); try { await task(); calls.push('COMMIT'); } catch (error) { calls.push('ROLLBACK'); throw error; } },
     runAsync: async (sql: string) => { calls.push(sql); return { changes: 1 }; },
     getFirstAsync: async (sql: string) => {
       calls.push(sql);
