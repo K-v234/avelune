@@ -9,6 +9,8 @@ import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/fe
 import { getReminderConfig, saveReminderConfig } from '@/features/reminders/reminderRepository';
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
+import * as Sharing from 'expo-sharing';
+import { createEncryptedBackup, pickEncryptedBackup, restoreEncryptedBackup } from '@/features/privacy/encryptedBackup';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
@@ -17,6 +19,9 @@ export default function ProfileScreen() {
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const [displayName, setDisplayName] = useState('');
   const [savingName, setSavingName] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [backupPassphraseConfirm, setBackupPassphraseConfirm] = useState('');
+  const [backupBusy, setBackupBusy] = useState(false);
   const refresh = useCallback(async () => {
     const [config, profile] = await Promise.all([
       getReminderConfig(db),
@@ -61,6 +66,74 @@ export default function ProfileScreen() {
     }
   };
 
+  const createBackup = async () => {
+    if (backupBusy) return;
+    if (backupPassphrase !== backupPassphraseConfirm) {
+      Alert.alert('Passphrases do not match', 'Enter the same passphrase in both fields.');
+      return;
+    }
+    setBackupBusy(true);
+    try {
+      const uri = await createEncryptedBackup(db, backupPassphrase);
+      if (!(await Sharing.isAvailableAsync())) throw new Error('The device sharing sheet is not available.');
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/octet-stream',
+        dialogTitle: 'Save your encrypted Avelune backup',
+        UTI: 'public.data',
+      });
+      setBackupPassphrase('');
+      setBackupPassphraseConfirm('');
+      Alert.alert('Encrypted backup created', 'The backup is encrypted with your passphrase. Avelune does not store that passphrase. Keep both the file and passphrase somewhere safe.');
+    } catch (error) {
+      Alert.alert('Backup not completed', error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const restoreBackup = async () => {
+    if (backupBusy) return;
+    if (backupPassphrase.length < 12) {
+      Alert.alert('Passphrase required', 'Enter the passphrase used when this backup was created. It must be at least 12 characters.');
+      return;
+    }
+    setBackupBusy(true);
+    try {
+      const selected = await pickEncryptedBackup();
+      if (!selected) { setBackupBusy(false); return; }
+      setBackupBusy(false);
+      Alert.alert(
+        'Replace this device’s Avelune data?',
+        `Restore "${selected.name}"? Your current profile, cycle records, wellness entries, meals and reminder settings will be replaced. A backup with the wrong passphrase or invalid contents will be rejected without changing your data.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Restore backup', style: 'destructive', onPress: () => {
+            void (async () => {
+              if (backupBusy) return;
+              setBackupBusy(true);
+              try {
+                await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
+                const restored = await getReminderConfig(db);
+                setReminders(restored);
+                try { await syncReminderNotifications(restored); } catch { /* Permission is managed by the device. */ }
+                setBackupPassphrase('');
+                setBackupPassphraseConfirm('');
+                Alert.alert('Restore complete', 'Your encrypted Avelune data has been restored on this device.');
+              } catch (error) {
+                Alert.alert('Restore failed', error instanceof Error ? error.message : 'Your existing data has been kept. Please check the backup and passphrase.');
+              } finally {
+                setBackupBusy(false);
+              }
+            })();
+          }},
+        ],
+      );
+    } catch (error) {
+      Alert.alert('Could not select backup', error instanceof Error ? error.message : 'Please try again.');
+      setBackupBusy(false);
+    }
+  };
+
   const confirmDelete = () => Alert.alert('Delete all personal data?', 'This permanently deletes your profile, cycle history, wellness entries, meals and reminder preferences from this device. This cannot be undone.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete everything', style: 'destructive', onPress: () => {
@@ -87,6 +160,15 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 13 }}>Change the name shown on your home screen. This stays on this device.</Text>
           <TextInput value={displayName} onChangeText={setDisplayName} maxLength={60} placeholder="Your name (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
           <Pressable disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
+        </Card>
+        <Card style={{ gap: 10 }}>
+          <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Encrypted backup & restore</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Create a password-protected SQLCipher backup that you can save outside this phone. Restore it on this or another Avelune install. Use a passphrase of 12–128 characters and keep it separate from the backup file.</Text>
+          <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <TextInput value={backupPassphraseConfirm} onChangeText={setBackupPassphraseConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Confirm backup passphrase" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
+          <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
+          <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
         </Card>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
