@@ -86,8 +86,19 @@ export async function endPeriod(db: SQLiteDatabase, cycleId: number, endDate = t
   if (!cycle) throw new Error('Cycle not found.');
   if (cycle.end_date) throw new Error('This period has already ended.');
   if (endDate < cycle.start_date) throw new Error('End date cannot be before the start date.');
+  const lastLoggedDay = await db.getFirstAsync<{ date: string | null }>(
+    'SELECT MAX(date) AS date FROM period_days WHERE cycle_id = ?',
+    cycleId,
+  );
+  if (lastLoggedDay?.date && endDate < lastLoggedDay.date) {
+    throw new Error('End date cannot be before the last logged period day.');
+  }
   const now = new Date().toISOString();
-  await db.runAsync('UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ?', endDate, now, cycleId);
+  const result = await db.runAsync(
+    'UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ? AND end_date IS NULL',
+    endDate, now, cycleId,
+  );
+  if (result.changes !== 1) throw new Error('This period changed before it could be ended. Refresh and try again.');
 }
 
 export function averageCycleLength(cycles: CycleRecord[]): number | null {

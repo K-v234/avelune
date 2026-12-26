@@ -1,4 +1,4 @@
-import { averageCycleLength, estimateNextPeriod, type CycleRecord } from '../cycleRepository';
+import { averageCycleLength, endPeriod, estimateNextPeriod, type CycleRecord } from '../cycleRepository';
 
 function cycle(id: number, start_date: string, end_date: string | null = '2026-01-05'): CycleRecord {
   return { id, start_date, end_date, created_at: start_date, updated_at: start_date };
@@ -45,5 +45,44 @@ describe('cycle calculations', () => {
       cycle(3, '2026-02-26'),
     ]);
     expect(result).toEqual({ date: '2026-03-26', cycleLength: 28, basedOn: 2 });
+  });
+});
+
+
+describe('ending a period', () => {
+  function database(lastLoggedDate: string | null) {
+    const getFirstAsync = jest.fn()
+      .mockResolvedValueOnce(cycle(1, '2026-01-01', null))
+      .mockResolvedValueOnce({ date: lastLoggedDate });
+    const runAsync = jest.fn().mockResolvedValue({ changes: 1 });
+    const db = { getFirstAsync, runAsync } as any;
+    return { db, runAsync };
+  }
+
+  it('does not allow an end date before the last recorded period day', async () => {
+    const { db, runAsync } = database('2026-01-06');
+    await expect(endPeriod(db, 1, '2026-01-04')).rejects.toThrow(
+      'End date cannot be before the last logged period day.',
+    );
+    expect(runAsync).not.toHaveBeenCalled();
+  });
+
+  it('ends a period when the date includes all recorded period days', async () => {
+    const { db, runAsync } = database('2026-01-06');
+    await expect(endPeriod(db, 1, '2026-01-06')).resolves.toBeUndefined();
+    expect(runAsync).toHaveBeenCalledWith(
+      'UPDATE cycles SET end_date = ?, updated_at = ? WHERE id = ? AND end_date IS NULL',
+      '2026-01-06',
+      expect.any(String),
+      1,
+    );
+  });
+
+  it('does not silently report success if the active cycle changed before update', async () => {
+    const { db, runAsync } = database('2026-01-06');
+    runAsync.mockResolvedValueOnce({ changes: 0 });
+    await expect(endPeriod(db, 1, '2026-01-06')).rejects.toThrow(
+      'This period changed before it could be ended. Refresh and try again.',
+    );
   });
 });
