@@ -1,15 +1,29 @@
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
+import { File } from 'expo-file-system';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA, MIGRATIONS } from './schema';
 
 const KEY_NAME = 'avelune_db_key_v1';
 
-async function getOrCreateDatabaseKey(): Promise<string> {
+export function assertSafeToCreateDatabaseKey(databaseFileExists: boolean, databaseFileSize: number): void {
+  if (databaseFileExists && databaseFileSize > 0) {
+    throw new Error('Avelune’s encryption key is missing for an existing database. The app will not generate a replacement key or overwrite your journal. Restore the original device key or recover from an encrypted backup.');
+  }
+}
+
+async function getOrCreateDatabaseKey(db: SQLite.SQLiteDatabase): Promise<string> {
   let key = await SecureStore.getItemAsync(KEY_NAME);
   if (key) {
     if (!/^[a-f0-9]{64}$/i.test(key)) throw new Error('Avelune database key is invalid. Access stopped to protect existing data.');
     return key;
+  }
+  if (db.databasePath && db.databasePath !== ':memory:') {
+    const existingFile = new File(db.databasePath);
+    if (existingFile.exists) {
+      const size = existingFile.info().size ?? 0;
+      assertSafeToCreateDatabaseKey(true, size);
+    }
   }
   const bytes = await Crypto.getRandomBytesAsync(32);
   key = Array.from(bytes).map(byte => byte.toString(16).padStart(2, '0')).join('');
@@ -30,7 +44,7 @@ async function assertDatabaseIntegrity(db: SQLite.SQLiteDatabase, phase: string)
 }
 
 export async function initializeDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
-  const key = await getOrCreateDatabaseKey();
+  const key = await getOrCreateDatabaseKey(db);
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version;');
   if (!cipher?.cipher_version) throw new Error('Encrypted database support is unavailable. Install an Avelune native development build.');
