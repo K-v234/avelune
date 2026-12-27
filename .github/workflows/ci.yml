@@ -2,7 +2,7 @@ name: Avelune CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, engineering/offline-first-foundation]
   pull_request:
     branches: [main]
 
