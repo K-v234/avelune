@@ -44,7 +44,6 @@ appId: com.avelune.wellness
       text: "1 of 4 time slots recorded for this date."
     direction: DOWN
     timeout: 20000
-    centerElement: true
 - assertVisible: "1 of 4 time slots recorded for this date."
 - scrollUntilVisible:
     element:
@@ -64,7 +63,6 @@ appId: com.avelune.wellness
       text: "Cramps · 3/5"
     direction: DOWN
     timeout: 20000
-    centerElement: true
 - assertVisible: "Cramps · 3/5"
 - tapOn: "Profile"
 - scrollUntilVisible:
