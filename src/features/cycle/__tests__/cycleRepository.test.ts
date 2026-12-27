@@ -56,7 +56,7 @@ describe('ending a period', () => {
       .mockResolvedValueOnce({ date: lastLoggedDate });
     const runAsync = jest.fn().mockResolvedValue({ changes: 1 });
     const db: any = { getFirstAsync, runAsync };
-    db.withExclusiveTransactionAsync = jest.fn(async (task: (txn: any) => Promise<void>) => task(db));
+    db.withTransactionAsync = jest.fn(async (task: () => Promise<void>) => task());
     return { db, runAsync };
   }
 

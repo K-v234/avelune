@@ -14,12 +14,17 @@ jest.mock('expo-notifications', () => ({
 }));
 
 const notifications = Notifications as jest.Mocked<typeof Notifications>;
+const previousReminder = {
+  identifier: 'avelune-reminder-breakfast',
+  content: { title: 'Previous title', body: 'Previous body' },
+  trigger: { type: 'daily', hour: 8, minute: 0 },
+} as any;
 
 describe('local reminder notification scheduling', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     notifications.getAllScheduledNotificationsAsync.mockResolvedValue([
-      { identifier: 'avelune-reminder-breakfast' } as any,
+      previousReminder,
       { identifier: 'another-app-notification' } as any,
     ]);
     notifications.cancelScheduledNotificationAsync.mockResolvedValue(undefined);
@@ -29,7 +34,6 @@ describe('local reminder notification scheduling', () => {
   it('cancels only Avelune-managed notifications and schedules enabled reminders daily', async () => {
     const config = DEFAULT_REMINDERS.map(item => ({ ...item, enabled: item.id === 'breakfast' || item.id === 'night' }));
     await syncReminderNotifications(config);
-
     expect(notifications.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
     expect(notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('avelune-reminder-breakfast');
     expect(notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
@@ -47,6 +51,22 @@ describe('local reminder notification scheduling', () => {
   it('schedules nothing when all reminders are opted out', async () => {
     await syncReminderNotifications(DEFAULT_REMINDERS.map(item => ({ ...item })));
     expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('rolls back to the previous Avelune schedule if replacement scheduling fails', async () => {
+    notifications.getAllScheduledNotificationsAsync
+      .mockResolvedValueOnce([previousReminder, { identifier: 'another-app-notification' } as any])
+      .mockResolvedValueOnce([]);
+    notifications.scheduleNotificationAsync
+      .mockRejectedValueOnce(new Error('Android scheduler unavailable'))
+      .mockResolvedValueOnce('restored-id');
+    const config = DEFAULT_REMINDERS.map(item => ({ ...item, enabled: item.id === 'night' }));
+    await expect(syncReminderNotifications(config)).rejects.toThrow('Android scheduler unavailable');
+    expect(notifications.scheduleNotificationAsync).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      identifier: previousReminder.identifier,
+      content: expect.objectContaining(previousReminder.content),
+      trigger: previousReminder.trigger,
+    }));
   });
 
   it('cancels all and only app-owned reminders when clearing them', async () => {

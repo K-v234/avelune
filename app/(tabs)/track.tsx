@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { DateField } from '@/components/DateField';
+import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
 import { MealJournalCard } from '@/features/wellness/MealJournalCard';
 import { SymptomTrackerCard } from '@/features/symptoms/SymptomTrackerCard';
@@ -67,16 +69,7 @@ export default function TrackScreen() {
         <Text style={{ color: colors.muted, lineHeight: 21 }}>Record period dates and flow, or correct an earlier entry. Your records stay on this device.</Text>
 
         <Card style={{ gap: 9 }}>
-          <Text style={{ color: colors.ink, fontWeight: '700' }}>Date to record</Text>
-          <TextInput
-            value={selectedDate}
-            onChangeText={setSelectedDate}
-            placeholder="YYYY-MM-DD"
-            keyboardType="numbers-and-punctuation"
-            autoCapitalize="none"
-            style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 13, color: colors.ink, backgroundColor: colors.background }}
-          />
-          <Text style={{ color: colors.muted, fontSize: 11 }}>Use YYYY-MM-DD. Future dates are not allowed.</Text>
+          <DateField label="Date to record" value={selectedDate} onChange={setSelectedDate} />
         </Card>
 
         <Card style={{ gap: 10 }}>
@@ -139,6 +132,7 @@ export default function TrackScreen() {
             );
           }) : <Text style={{ color: colors.muted, fontSize: 13 }}>No period records yet. Your history will appear here.</Text>}
         </Card>
+        <PeriodManagerCard cycles={cycles} onChanged={refresh} />
         <SmartCheckinCard date={selectedDate} />
         <SymptomTrackerCard date={selectedDate} />
         <DailyWellnessCard date={selectedDate} />

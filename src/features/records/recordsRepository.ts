@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { withDatabaseLock } from '@/database/transactions';
 import { parseLocalDate } from '@/lib/date';
 
 export type KnowledgeCategory = 'body' | 'cycle' | 'wellness' | 'questions' | 'other';
@@ -56,27 +57,28 @@ export async function saveDoctorVisit(
   const now = new Date().toISOString();
 
   if (input.id != null) {
-    if (!Number.isInteger(input.id) || input.id < 1) throw new Error('Invalid visit record.');
-    const result = await db.runAsync(
+    const id = input.id;
+    if (!Number.isInteger(id) || id < 1) throw new Error('Invalid visit record.');
+    const result = await withDatabaseLock(db, () => db.runAsync(
       `UPDATE doctor_visit_notes SET visit_date = ?, clinician = ?, reason = ?,
        questions = ?, notes = ?, follow_up_date = ?, updated_at = ? WHERE id = ?`,
-      input.visitDate, clinician, reason, questions, notes, followUpDate, now, input.id,
-    );
+      input.visitDate, clinician, reason, questions, notes, followUpDate, now, id,
+    ));
     if (result.changes !== 1) throw new Error('This visit record no longer exists. Refresh and try again.');
     return;
   }
 
-  await db.runAsync(
+  await withDatabaseLock(db, () => db.runAsync(
     `INSERT INTO doctor_visit_notes
      (visit_date, clinician, reason, questions, notes, follow_up_date, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     input.visitDate, clinician, reason, questions, notes, followUpDate, now, now,
-  );
+  ));
 }
 
 export async function deleteDoctorVisit(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid visit record.');
-  await db.runAsync('DELETE FROM doctor_visit_notes WHERE id = ?', id);
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM doctor_visit_notes WHERE id = ?', id));
 }
 
 export async function listKnowledgeEntries(db: SQLiteDatabase): Promise<KnowledgeEntry[]> {
@@ -94,21 +96,22 @@ export async function saveKnowledgeEntry(
   if (!content || content.length > 4000) throw new Error('Entry must be between 1 and 4,000 characters.');
   const now = new Date().toISOString();
   if (input.id != null) {
-    if (!Number.isInteger(input.id) || input.id < 1) throw new Error('Invalid library entry.');
-    const result = await db.runAsync(
+    const id = input.id;
+    if (!Number.isInteger(id) || id < 1) throw new Error('Invalid library entry.');
+    const result = await withDatabaseLock(db, () => db.runAsync(
       'UPDATE knowledge_entries SET category = ?, title = ?, content = ?, updated_at = ? WHERE id = ?',
-      input.category, title, content, now, input.id,
-    );
+      input.category, title, content, now, id,
+    ));
     if (result.changes !== 1) throw new Error('This library entry no longer exists. Refresh and try again.');
     return;
   }
-  await db.runAsync(
+  await withDatabaseLock(db, () => db.runAsync(
     'INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
     input.category, title, content, now, now,
-  );
+  ));
 }
 
 export async function deleteKnowledgeEntry(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid library entry.');
-  await db.runAsync('DELETE FROM knowledge_entries WHERE id = ?', id);
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM knowledge_entries WHERE id = ?', id));
 }

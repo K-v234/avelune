@@ -4,7 +4,11 @@ import { addWater, saveWellness, type DailyWellness } from '../wellnessRepositor
 function database(existing: DailyWellness | null = null) {
   const runAsync = jest.fn().mockResolvedValue({ changes: 1, lastInsertRowId: 1 });
   const getFirstAsync = jest.fn().mockResolvedValue(existing);
-  return { db: { runAsync, getFirstAsync } as unknown as SQLiteDatabase, runAsync, getFirstAsync };
+  const withTransactionAsync = jest.fn(async (task: () => Promise<void>) => task());
+  return {
+    db: { runAsync, getFirstAsync, withTransactionAsync } as unknown as SQLiteDatabase,
+    runAsync, getFirstAsync, withTransactionAsync,
+  };
 }
 
 describe('daily wellness repository', () => {
@@ -24,18 +28,20 @@ describe('daily wellness repository', () => {
 
   it('rejects future dates', async () => {
     const { db, runAsync } = database();
-    await expect(saveWellness(db, { date: '2999-01-01', mood: 'good' })).rejects.toThrow('Wellness entries cannot be dated in the future.');
+    await expect(saveWellness(db, { date: '2999-01-01', mood: 'good' })).rejects.toThrow('cannot be dated in the future');
     expect(runAsync).not.toHaveBeenCalled();
   });
 
-  it('preserves other wellness fields when adding water', async () => {
+  it('preserves other wellness fields when adding water inside a serialized transaction', async () => {
     const existing: DailyWellness = {
       date: '2026-01-01', mood: 'good', energy: 4, stress: 2, water_ml: 500,
       sleep_minutes: 450, activity_minutes: 35, note: 'Walked today',
       created_at: '2026-01-01T08:00:00.000Z', updated_at: '2026-01-01T08:00:00.000Z',
     };
-    const { db, runAsync } = database(existing);
+    const { db, runAsync, getFirstAsync, withTransactionAsync } = database(existing);
     expect(await addWater(db, 250, '2026-01-01')).toBe(750);
+    expect(withTransactionAsync).toHaveBeenCalledTimes(1);
+    expect(getFirstAsync).toHaveBeenCalledWith('SELECT * FROM daily_wellness WHERE date = ?', '2026-01-01');
     const args = runAsync.mock.calls[0];
     expect(args[1]).toBe('2026-01-01');
     expect(args[2]).toBe('good');
@@ -45,5 +51,12 @@ describe('daily wellness repository', () => {
     expect(args[6]).toBe(450);
     expect(args[7]).toBe(35);
     expect(args[8]).toBe('Walked today');
+  });
+
+  it('rejects hydration totals above the daily cap without writing', async () => {
+    const existing = { date: '2026-01-01', water_ml: 9900 } as DailyWellness;
+    const { db, runAsync } = database(existing);
+    await expect(addWater(db, 250, '2026-01-01')).rejects.toThrow('10,000 ml');
+    expect(runAsync).not.toHaveBeenCalled();
   });
 });

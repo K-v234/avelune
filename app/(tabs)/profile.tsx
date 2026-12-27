@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { withDatabaseLock } from '@/database/transactions';
 import { Alert, ScrollView, Switch, Text, View, Pressable, TextInput } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,18 +7,20 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
-import { getReminderConfig, saveReminderConfig } from '@/features/reminders/reminderRepository';
+import { getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
 import { getGentleMode, saveGentleMode } from '@/features/reminders/gentleModeRepository';
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
-import { createEncryptedBackup, deleteLocalEncryptedBackups, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { createEncryptedBackup, deleteLocalEncryptedBackups, deleteCachedPrivateFiles, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { ProtectionCard } from '@/features/lock/ProtectionCard';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
   const [reminders, setReminders] = useState<ReminderConfig[]>(DEFAULT_REMINDERS);
+  const [reminderConfigRecovered, setReminderConfigRecovered] = useState(false);
   const [gentleMode, setGentleMode] = useState(false);
   const [gentleBusy, setGentleBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -29,12 +32,13 @@ export default function ProfileScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupSelfTestBusy, setBackupSelfTestBusy] = useState(false);
   const refresh = useCallback(async () => {
-    const [config, profile, gentle] = await Promise.all([
-      getReminderConfig(db),
+    const [reminderState, profile, gentle] = await Promise.all([
+      getReminderConfigState(db),
       db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
       getGentleMode(db),
     ]);
-    setReminders(config);
+    setReminders(reminderState.config);
+    setReminderConfigRecovered(reminderState.recoveredFromInvalidData);
     setDisplayName(profile?.display_name ?? '');
     setGentleMode(gentle);
   }, [db]);
@@ -58,6 +62,7 @@ export default function ProfileScreen() {
         throw error;
       }
       setReminders(next);
+      setReminderConfigRecovered(false);
     } catch { Alert.alert('Could not update reminder', 'Your previous reminder settings have been kept. Please try again.'); }
     finally { setBusyId(null); }
   };
@@ -85,11 +90,11 @@ export default function ProfileScreen() {
     if (savingName) return;
     setSavingName(true);
     try {
-      await db.runAsync(
+      await withDatabaseLock(db, () => db.runAsync(
         'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
         displayName.trim() || null,
         new Date().toISOString(),
-      );
+      ));
       Alert.alert('Saved', 'Your profile name has been updated.');
     } catch {
       Alert.alert('Could not save', 'Your profile name was not changed. Please try again.');
@@ -151,18 +156,20 @@ export default function ProfileScreen() {
         'Replace this device’s Avelune data?',
         `Restore "${selected.name}"? Your current profile, cycle and symptom records, wellness entries, meals, doctor visit notes, personal library notes and reminder settings will be replaced. A backup with the wrong passphrase or invalid contents will be rejected without changing your data.`,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: 'Cancel', style: 'cancel', onPress: () => deleteCachedPrivateFiles() },
           { text: 'Restore backup', style: 'destructive', onPress: () => {
             void (async () => {
               if (backupBusy) return;
               setBackupBusy(true);
               try {
                 await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
-                const [restored, restoredGentleMode] = await Promise.all([
-                  getReminderConfig(db),
+                const [restoredReminderState, restoredGentleMode] = await Promise.all([
+                  getReminderConfigState(db),
                   getGentleMode(db),
                 ]);
+                const restored = restoredReminderState.config;
                 setReminders(restored);
+                setReminderConfigRecovered(restoredReminderState.recoveredFromInvalidData);
                 setGentleMode(restoredGentleMode);
                 let reminderWarning = false;
                 try {
@@ -181,6 +188,7 @@ export default function ProfileScreen() {
               } catch (error) {
                 Alert.alert('Restore failed', error instanceof Error ? error.message : 'Your existing data has been kept. Please check the backup and passphrase.');
               } finally {
+                deleteCachedPrivateFiles();
                 setBackupBusy(false);
               }
             })();
@@ -200,6 +208,7 @@ export default function ProfileScreen() {
         try {
           await cancelAveluneReminders();
           await deleteLocalEncryptedBackups(db);
+          deleteCachedPrivateFiles();
           await deleteAllPersonalData(db);
           router.replace('/onboarding');
         } catch { Alert.alert('Deletion incomplete', 'Avelune could not delete all local data. Please try again before sharing or handing over this device.'); }
@@ -231,6 +240,7 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
           <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
+        <ProtectionCard />
         <DoctorVisitCard />
         <PersonalLibraryCard />
         <Card style={{ gap: 9 }}>
@@ -256,6 +266,7 @@ export default function ProfileScreen() {
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
+          {reminderConfigRecovered ? <Text accessibilityRole="alert" style={{ color: '#9A5B32', fontSize: 12, lineHeight: 18 }}>A saved reminder preference could not be read. Defaults are shown and have not been saved over your original setting. Change a reminder to save a fresh configuration.</Text> : null}
           {reminders.map((item, index) => (
             <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label} · {item.enabled ? 'On' : 'Off'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>

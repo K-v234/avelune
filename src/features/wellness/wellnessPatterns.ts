@@ -12,11 +12,19 @@ export interface WellnessPatterns {
   averageWaterMl: number | null;
   highStressSleepMinutes: number | null;
   lowerStressSleepMinutes: number | null;
+  highStressSleepSampleSize: number;
+  lowerStressSleepSampleSize: number;
   stressSleepComparisonAvailable: boolean;
   mostLoggedMood: Mood | null;
   periodDayAverageEnergy: number | null;
   nonPeriodDayAverageEnergy: number | null;
+  periodDayEnergySampleSize: number;
+  nonPeriodDayEnergySampleSize: number;
   periodComparisonAvailable: boolean;
+}
+
+function scoreMean(values: number[]): number | null {
+  return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 10) / 10 : null;
 }
 
 function mean(values: number[]): number | null {
@@ -38,16 +46,20 @@ export function buildWellnessPatterns(records: DailyWellness[], periodDates: str
   return {
     entries: records.length,
     moodCounts,
-    averageEnergy: mean(records.filter(record => record.energy !== null).map(record => record.energy as number)),
-    averageStress: mean(records.filter(record => record.stress !== null).map(record => record.stress as number)),
+    averageEnergy: scoreMean(records.filter(record => record.energy !== null).map(record => record.energy as number)),
+    averageStress: scoreMean(records.filter(record => record.stress !== null).map(record => record.stress as number)),
     averageSleepMinutes: mean(records.filter(record => record.sleep_minutes !== null).map(record => record.sleep_minutes as number)),
     averageWaterMl: mean(records.filter(record => record.water_ml > 0).map(record => record.water_ml)),
     highStressSleepMinutes: highStressSleep.length >= 3 ? mean(highStressSleep) : null,
     lowerStressSleepMinutes: lowerStressSleep.length >= 3 ? mean(lowerStressSleep) : null,
+    highStressSleepSampleSize: highStressSleep.length,
+    lowerStressSleepSampleSize: lowerStressSleep.length,
     stressSleepComparisonAvailable: highStressSleep.length >= 3 && lowerStressSleep.length >= 3,
     mostLoggedMood: rankedMoods[0] ?? null,
-    periodDayAverageEnergy: periodEnergy.length >= 3 ? mean(periodEnergy) : null,
-    nonPeriodDayAverageEnergy: nonPeriodEnergy.length >= 3 ? mean(nonPeriodEnergy) : null,
+    periodDayAverageEnergy: periodDaySampleSize >= 3 ? scoreMean(periodEnergy) : null,
+    nonPeriodDayAverageEnergy: nonPeriodDaySampleSize >= 3 ? scoreMean(nonPeriodEnergy) : null,
+    periodDayEnergySampleSize: periodDaySampleSize,
+    nonPeriodDayEnergySampleSize: nonPeriodDaySampleSize,
     periodComparisonAvailable: periodDaySampleSize >= 3 && nonPeriodDaySampleSize >= 3,
   };
 }

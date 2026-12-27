@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { withDatabaseLock } from '@/database/transactions';
 import { View, Text, TextInput, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -16,11 +17,11 @@ export default function OnboardingScreen() {
       return;
     }
     try {
-      await db.runAsync(
+      await withDatabaseLock(db, () => db.runAsync(
         'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
         displayName.trim() || null,
         new Date().toISOString()
-      );
+      ));
       router.replace('/(tabs)');
     } catch {
       Alert.alert('Could not save', 'Your profile could not be saved. Please try again.');

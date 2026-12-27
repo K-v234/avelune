@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { withDatabaseLock } from '@/database/transactions';
 import { parseLocalDate, toLocalDate } from '@/lib/date';
 
 export const SYMPTOMS = [
@@ -56,16 +57,16 @@ export async function saveSymptom(
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Symptom notes must be 500 characters or fewer.');
   const now = new Date().toISOString();
-  await db.runAsync(
+  await withDatabaseLock(db, () => db.runAsync(
     `INSERT INTO symptom_entries (date, symptom, severity, note, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(date, symptom) DO UPDATE SET
        severity = excluded.severity, note = excluded.note, updated_at = excluded.updated_at`,
     input.date, input.symptom, input.severity, note, now, now,
-  );
+  ));
 }
 
 export async function deleteSymptom(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid symptom entry.');
-  await db.runAsync('DELETE FROM symptom_entries WHERE id = ?', id);
+  await withDatabaseLock(db, () => db.runAsync('DELETE FROM symptom_entries WHERE id = ?', id));
 }

@@ -47,6 +47,13 @@ npx eas build --platform android --profile preview
 - **Phase 6 — privacy and reliability:** local data deletion across every user-content table, SQLCipher startup verification, passphrase-protected `.avlbackup` export/restore, schema validation and transactional restore are implemented. The v7 mood-check-in table is included in backup, restore and deletion. Android release-APK compilation and emulator checks are configured in CI; physical-device verification remains a release gate.
 - **Phase 7 — release (in progress):** automated native Android compilation and emulator smoke tests are configured. A signed EAS release still requires the repository's `EXPO_TOKEN` and `EAS_PROJECT_ID` secrets, and final physical-device QA.
 
+## Cycle features
+
+- Cycle ring, phase of the day and self-care tips
+- Next three period estimates, fertile window and ovulation estimate (calendar method, never contraception)
+- Add past periods in any order; edit or delete any period
+- App lock, discreet period heads-up, doctor summary, breathing guide
+
 ## Privacy and safety
 
 Avelune is designed for local-only use: no account, analytics SDK, remote API or cloud sync. Symptom logs, doctor visit preparation and personal library notes stay in the local encrypted database. The database key is generated on-device and stored in SecureStore. Android backup is disabled in app configuration. These settings still require verification in a native build.

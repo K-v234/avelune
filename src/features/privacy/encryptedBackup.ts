@@ -1,9 +1,11 @@
 import { Platform } from 'react-native';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from '@/database/schema';
+import { toFileUri } from '@/lib/fileUri';
+import { withDatabaseLock } from '@/database/transactions';
 
 const EXPORT_ALIAS = 'avelune_export';
 const RESTORE_ALIAS = 'avelune_restore';
@@ -37,6 +39,22 @@ function sqlString(value: string): string {
   return "'" + value.replace(/'/g, "''") + "'";
 }
 
+export function assertIntegrityResults(results: readonly { integrity_check: string }[], context: string): void {
+  if (results.length !== 1 || results[0].integrity_check !== 'ok') {
+    throw new Error(`${context} failed SQLite integrity verification. Your current data has not been changed.`);
+  }
+}
+
+export function assertNoForeignKeyViolations(
+  violations: readonly { table: string; rowid: number | null; parent: string; fkid: number }[],
+  context: string,
+): void {
+  if (violations.length) {
+    const first = violations[0];
+    throw new Error(`${context} contains a foreign-key violation in ${first.table}. Your current data has not been changed.`);
+  }
+}
+
 function assertNativePlatform(): void {
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
     throw new Error('Encrypted database backup is available in the Android and iOS app builds only.');
@@ -56,11 +74,6 @@ function nativePathFromUri(uri: string): string {
   if (uri.startsWith('file://')) return decodeURIComponent(uri.slice('file://'.length));
   if (uri.startsWith('/')) return decodeURIComponent(uri);
   throw new Error('The selected backup is not available as a local file. Choose it again from your device.');
-}
-
-function fileUriFromNativePath(path: string): string {
-  const encoded = path.split('/').map(part => encodeURIComponent(part)).join('/');
-  return 'file://' + encoded;
 }
 
 function requireDatabaseFilePath(db: SQLiteDatabase): string {
@@ -94,9 +107,9 @@ async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promis
   }
 
   const integrity = await db.getAllAsync<{ integrity_check: string }>(`PRAGMA ${alias}.integrity_check`);
-  if (integrity.length !== 1 || integrity[0].integrity_check !== 'ok') {
-    throw new Error('The backup failed SQLite integrity verification. Your current data has not been changed.');
-  }
+  assertIntegrityResults(integrity, 'The selected backup');
+  const foreignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(`PRAGMA ${alias}.foreign_key_check`);
+  assertNoForeignKeyViolations(foreignKeys, 'The selected backup');
 
   const actualTables = await db.getAllAsync<{ name: string }>(
     `SELECT name FROM ${alias}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
@@ -133,35 +146,36 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
   let succeeded = false;
 
   try {
-    const sourcePath = requireDatabaseFilePath(db);
-    const randomBytes = await Crypto.getRandomBytesAsync(8);
-    const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
-    const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
-    outputUri = fileUriFromNativePath(outputPath);
-    await assertSQLCipher(db);
-    const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
-    if (sourceIntegrity.length !== 1 || sourceIntegrity[0].integrity_check !== 'ok') {
-      throw new Error('Avelune’s current database did not pass integrity verification. No backup was created.');
-    }
+    return await withDatabaseLock(db, async () => {
+      try {
+        const sourcePath = requireDatabaseFilePath(db);
+        const randomBytes = await Crypto.getRandomBytesAsync(8);
+        const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
+        const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
+        outputUri = toFileUri(outputPath);
+        await assertSQLCipher(db);
+        const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
+        assertIntegrityResults(sourceIntegrity, 'Avelune’s current database');
 
-    await attachBackup(db, outputPath, passphrase, EXPORT_ALIAS);
-    attached = true;
-    await db.getFirstAsync(`SELECT sqlcipher_export('${EXPORT_ALIAS}') AS result`);
-    await db.execAsync(`PRAGMA ${EXPORT_ALIAS}.user_version = ${DATABASE_SCHEMA_VERSION};`);
-    await validateAttachedBackup(db, EXPORT_ALIAS);
-    if (!outputUri) throw new Error('The encrypted backup output path was not created.');
-    succeeded = true;
-    return outputUri;
-  } finally {
-    if (attached) {
-      try { await db.execAsync(`DETACH DATABASE ${EXPORT_ALIAS};`); } catch { /* Preserve the original export error. */ }
-    }
-    if (!succeeded) {
-      if (outputUri) {
-        const file = new File(outputUri);
-        if (file.exists) file.delete();
+        await attachBackup(db, outputPath, passphrase, EXPORT_ALIAS);
+        attached = true;
+        await db.getFirstAsync(`SELECT sqlcipher_export('${EXPORT_ALIAS}') AS result`);
+        await db.execAsync(`PRAGMA ${EXPORT_ALIAS}.user_version = ${DATABASE_SCHEMA_VERSION};`);
+        await validateAttachedBackup(db, EXPORT_ALIAS);
+        if (!outputUri) throw new Error('The encrypted backup output path was not created.');
+        succeeded = true;
+        return outputUri;
+      } finally {
+        if (attached) {
+          try { await db.execAsync(`DETACH DATABASE ${EXPORT_ALIAS};`); } catch { /* Preserve the original export error. */ }
+        }
+        if (!succeeded && outputUri) {
+          const file = new File(outputUri);
+          if (file.exists) file.delete();
+        }
       }
-    }
+    });
+  } finally {
     operationInProgress = false;
   }
 }
@@ -196,43 +210,51 @@ export async function restoreEncryptedBackup(
   if (operationInProgress) throw new Error('Another backup or restore operation is already running.');
   operationInProgress = true;
 
-  let attached = false;
   try {
-    await assertSQLCipher(db);
-    const backupPath = nativePathFromUri(backupUri);
-    const file = new File(backupUri);
-    if (!file.exists) throw new Error('The selected backup file is no longer available.');
-    const info = file.info();
-    if (!info.size || info.size < 100 || info.size > MAX_BACKUP_BYTES) {
-      throw new Error('The backup file is empty or exceeds the 250 MB import limit.');
-    }
+    await withDatabaseLock(db, async () => {
+      let attached = false;
+      try {
+        await assertSQLCipher(db);
+        const backupPath = nativePathFromUri(backupUri);
+        const file = new File(backupUri);
+        if (!file.exists) throw new Error('The selected backup file is no longer available.');
+        const info = file.info();
+        if (!info.size || info.size < 100 || info.size > MAX_BACKUP_BYTES) {
+          throw new Error('The backup file is empty or exceeds the 250 MB import limit.');
+        }
 
-    await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
-    attached = true;
-    await validateAttachedBackup(db, RESTORE_ALIAS);
+        await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
+        attached = true;
+        await validateAttachedBackup(db, RESTORE_ALIAS);
 
-    // Only rows are replaced. The app's current schema, indexes, and encryption key remain intact.
-    await db.withTransactionAsync(async () => {
-      await db.execAsync('PRAGMA defer_foreign_keys = ON;');
-      for (const table of DELETE_ORDER) {
-        await db.execAsync(`DELETE FROM main."${table}";`);
-      }
-      for (const table of RESTORE_ORDER) {
-        await db.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
-      }
-      const restoredVersion = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
-      );
-      if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
-        throw new Error('The restored database did not pass its final schema check.');
+        // Keep restore on the already-keyed connection and block every app-owned write until detach.
+        await db.withTransactionAsync(async () => {
+          await db.execAsync('PRAGMA defer_foreign_keys = ON;');
+          for (const table of DELETE_ORDER) {
+            await db.execAsync(`DELETE FROM main."${table}";`);
+          }
+          for (const table of RESTORE_ORDER) {
+            await db.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
+          }
+          const restoredVersion = await db.getFirstAsync<{ value: string }>(
+            "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
+          );
+          if (restoredVersion?.value !== String(DATABASE_SCHEMA_VERSION)) {
+            throw new Error('The restored database did not pass its final schema check.');
+          }
+          const restoredForeignKeys = await db.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>('PRAGMA main.foreign_key_check;');
+          assertNoForeignKeyViolations(restoredForeignKeys, 'Restored Avelune data');
+          const restoredIntegrity = await db.getAllAsync<{ quick_check: string }>('PRAGMA main.quick_check;');
+          if (restoredIntegrity.length !== 1 || restoredIntegrity[0].quick_check !== 'ok') {
+            throw new Error('Restored Avelune data failed its database integrity check. The restore was rolled back.');
+          }
+        });
+      } finally {
+        if (attached) await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
       }
     });
   } finally {
-    try {
-      if (attached) await db.execAsync(`DETACH DATABASE ${RESTORE_ALIAS};`);
-    } finally {
-      operationInProgress = false;
-    }
+    operationInProgress = false;
   }
 }
 
@@ -240,7 +262,7 @@ export async function restoreEncryptedBackup(
 /** Remove only app-private backup files beside the local database. Exported copies are user-owned. */
 export async function deleteLocalEncryptedBackups(db: SQLiteDatabase): Promise<void> {
   if (!db.databasePath || db.databasePath === ':memory:') return;
-  const databaseFile = new File(db.databasePath);
+  const databaseFile = new File(toFileUri(db.databasePath));
   const directory = databaseFile.parentDirectory;
   if (!directory.exists) return;
   for (const entry of directory.list()) {
@@ -388,9 +410,18 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
     }
     if (scratchPath) {
       for (const suffix of ['', '-wal', '-shm']) {
-        const file = new File(scratchPath + suffix);
+        const file = new File(toFileUri(scratchPath + suffix));
         if (file.exists) file.delete();
       }
     }
+  }
+}
+
+/** Removes backup copies the file picker or report export left in the app cache. */
+export function deleteCachedPrivateFiles(directory: Directory = Paths.cache): void {
+  if (!directory.exists) return;
+  for (const entry of directory.list()) {
+    if (entry instanceof Directory) deleteCachedPrivateFiles(entry);
+    else if (/\.avlbackup$|^avelune-report.*\.txt$/i.test(entry.name)) entry.delete();
   }
 }

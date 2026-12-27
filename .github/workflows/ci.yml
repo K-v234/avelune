@@ -2,7 +2,7 @@ name: Avelune CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, engineering/offline-first-foundation]
   pull_request:
     branches: [main]
 
@@ -23,6 +23,8 @@ jobs:
           python-version: '3.12'
       - name: Run SQLite schema and migration tests
         run: python -m unittest scripts/test_schema_migrations.py -v
+      - name: Enforce offline-first policy
+        run: python scripts/check_offline_policy.py
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

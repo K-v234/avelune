@@ -13,13 +13,24 @@ export function formatReminderTime(hour: number, minute: number): string {
   const displayHour = hour % 12 || 12;
   return `${displayHour}:${String(minute).padStart(2, '0')} ${suffix}`;
 }
-export function validateReminderConfig(config: ReminderConfig[]): void {
-  if (config.length !== DEFAULT_REMINDERS.length) throw new Error('Reminder configuration is incomplete.');
+export function validateReminderConfig(config: unknown): asserts config is ReminderConfig[] {
+  if (!Array.isArray(config) || config.length !== DEFAULT_REMINDERS.length) {
+    throw new Error('Reminder configuration is incomplete.');
+  }
   const ids = new Set<string>();
-  for (const item of config) {
-    if (!DEFAULT_REMINDERS.some(defaultItem => defaultItem.id === item.id) || ids.has(item.id)) throw new Error('Reminder configuration contains an unknown or duplicate reminder.');
+  for (const raw of config) {
+    if (!raw || typeof raw !== 'object') throw new Error('Reminder configuration contains an invalid item.');
+    const item = raw as Partial<ReminderConfig>;
+    if (typeof item.id !== 'string' || !DEFAULT_REMINDERS.some(defaultItem => defaultItem.id === item.id) || ids.has(item.id)) {
+      throw new Error('Reminder configuration contains an unknown or duplicate reminder.');
+    }
     ids.add(item.id);
-    formatReminderTime(item.hour, item.minute);
+    formatReminderTime(item.hour as number, item.minute as number);
     if (typeof item.enabled !== 'boolean') throw new Error('Reminder enabled state is invalid.');
+    for (const field of ['label', 'title', 'body'] as const) {
+      if (typeof item[field] !== 'string' || !item[field].trim() || item[field].length > 160) {
+        throw new Error(`Reminder ${field} is invalid.`);
+      }
+    }
   }
 }

@@ -29,6 +29,8 @@ describe('wellness pattern summaries', () => {
     expect(result.stressSleepComparisonAvailable).toBe(false);
     expect(result.highStressSleepMinutes).toBeNull();
     expect(result.lowerStressSleepMinutes).toBeNull();
+    expect(result.highStressSleepSampleSize).toBe(1);
+    expect(result.lowerStressSleepSampleSize).toBe(1);
   });
 
   it('compares energy on recorded period days only with enough entries in both groups', () => {
@@ -38,8 +40,20 @@ describe('wellness pattern summaries', () => {
     ];
     const result = buildWellnessPatterns(records, ['2026-02-01', '2026-02-02', '2026-02-03']);
     expect(result.periodComparisonAvailable).toBe(true);
-    expect(result.periodDayAverageEnergy).toBe(2);
-    expect(result.nonPeriodDayAverageEnergy).toBe(4);
+    expect(result.periodDayAverageEnergy).toBe(2.3);
+    expect(result.nonPeriodDayAverageEnergy).toBe(4.3);
+    expect(result.periodDayEnergySampleSize).toBe(3);
+    expect(result.nonPeriodDayEnergySampleSize).toBe(3);
+  });
+
+  it('counts unique calendar days, not multiple entries for the same date', () => {
+    const result = buildWellnessPatterns([
+      record('2026-02-01', { energy: 2 }),
+      record('2026-02-01', { energy: 3 }),
+      record('2026-02-02', { energy: 2 }),
+    ], ['2026-02-01', '2026-02-02']);
+    expect(result.periodDayEnergySampleSize).toBe(2);
+    expect(result.periodComparisonAvailable).toBe(false);
   });
 
   it('compares logged sleep groups only after sufficient observations', () => {
@@ -51,5 +65,7 @@ describe('wellness pattern summaries', () => {
     expect(result.stressSleepComparisonAvailable).toBe(true);
     expect(result.highStressSleepMinutes).toBe(420);
     expect(result.lowerStressSleepMinutes).toBe(500);
+    expect(result.highStressSleepSampleSize).toBe(3);
+    expect(result.lowerStressSleepSampleSize).toBe(3);
   });
 });
