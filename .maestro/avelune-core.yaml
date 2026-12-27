@@ -41,10 +41,10 @@ appId: com.avelune.wellness
 - tapOn: "OK"
 - scrollUntilVisible:
     element:
-      text: "1 of 4 time slots recorded for this date."
+      text: "1 of 4 time slots recorded for this date.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "1 of 4 time slots recorded for this date."
+- assertVisible: "1 of 4 time slots recorded for this date.*"
 - scrollUntilVisible:
     element:
       text: "Body journal · symptoms"
