@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA } from '@/database/schema';
+import { toFileUri } from '@/lib/fileUri';
 import { withDatabaseLock } from '@/database/transactions';
 
 const EXPORT_ALIAS = 'avelune_export';
@@ -73,11 +74,6 @@ function nativePathFromUri(uri: string): string {
   if (uri.startsWith('file://')) return decodeURIComponent(uri.slice('file://'.length));
   if (uri.startsWith('/')) return decodeURIComponent(uri);
   throw new Error('The selected backup is not available as a local file. Choose it again from your device.');
-}
-
-function fileUriFromNativePath(path: string): string {
-  const encoded = path.split('/').map(part => encodeURIComponent(part)).join('/');
-  return 'file://' + encoded;
 }
 
 function requireDatabaseFilePath(db: SQLiteDatabase): string {
@@ -156,7 +152,7 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
         const randomBytes = await Crypto.getRandomBytesAsync(8);
         const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
         const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
-        outputUri = fileUriFromNativePath(outputPath);
+        outputUri = toFileUri(outputPath);
         await assertSQLCipher(db);
         const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
         assertIntegrityResults(sourceIntegrity, 'Avelune’s current database');
@@ -266,7 +262,7 @@ export async function restoreEncryptedBackup(
 /** Remove only app-private backup files beside the local database. Exported copies are user-owned. */
 export async function deleteLocalEncryptedBackups(db: SQLiteDatabase): Promise<void> {
   if (!db.databasePath || db.databasePath === ':memory:') return;
-  const databaseFile = new File(db.databasePath);
+  const databaseFile = new File(toFileUri(db.databasePath));
   const directory = databaseFile.parentDirectory;
   if (!directory.exists) return;
   for (const entry of directory.list()) {
@@ -414,7 +410,7 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
     }
     if (scratchPath) {
       for (const suffix of ['', '-wal', '-shm']) {
-        const file = new File(scratchPath + suffix);
+        const file = new File(toFileUri(scratchPath + suffix));
         if (file.exists) file.delete();
       }
     }

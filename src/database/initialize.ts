@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
+import { toFileUri } from '@/lib/fileUri';
 import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA, MIGRATIONS } from './schema';
 import { assertSafeToCreateDatabaseKey } from './keyRecovery';
 
@@ -14,7 +15,7 @@ async function getOrCreateDatabaseKey(db: SQLite.SQLiteDatabase): Promise<string
     return key;
   }
   if (db.databasePath && db.databasePath !== ':memory:') {
-    const existingFile = new File(db.databasePath);
+    const existingFile = new File(toFileUri(db.databasePath));
     if (existingFile.exists) {
       const size = existingFile.info().size ?? 0;
       assertSafeToCreateDatabaseKey(true, size);
