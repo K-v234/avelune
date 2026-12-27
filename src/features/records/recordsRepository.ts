@@ -57,11 +57,12 @@ export async function saveDoctorVisit(
   const now = new Date().toISOString();
 
   if (input.id != null) {
-    if (!Number.isInteger(input.id) || input.id < 1) throw new Error('Invalid visit record.');
+    const id = input.id;
+    if (!Number.isInteger(id) || id < 1) throw new Error('Invalid visit record.');
     const result = await withDatabaseLock(db, () => db.runAsync(
       `UPDATE doctor_visit_notes SET visit_date = ?, clinician = ?, reason = ?,
        questions = ?, notes = ?, follow_up_date = ?, updated_at = ? WHERE id = ?`,
-      input.visitDate, clinician, reason, questions, notes, followUpDate, now, input.id,
+      input.visitDate, clinician, reason, questions, notes, followUpDate, now, id,
     ));
     if (result.changes !== 1) throw new Error('This visit record no longer exists. Refresh and try again.');
     return;
@@ -95,10 +96,11 @@ export async function saveKnowledgeEntry(
   if (!content || content.length > 4000) throw new Error('Entry must be between 1 and 4,000 characters.');
   const now = new Date().toISOString();
   if (input.id != null) {
-    if (!Number.isInteger(input.id) || input.id < 1) throw new Error('Invalid library entry.');
+    const id = input.id;
+    if (!Number.isInteger(id) || id < 1) throw new Error('Invalid library entry.');
     const result = await withDatabaseLock(db, () => db.runAsync(
       'UPDATE knowledge_entries SET category = ?, title = ?, content = ?, updated_at = ? WHERE id = ?',
-      input.category, title, content, now, input.id,
+      input.category, title, content, now, id,
     ));
     if (result.changes !== 1) throw new Error('This library entry no longer exists. Refresh and try again.');
     return;
