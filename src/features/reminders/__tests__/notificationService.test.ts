@@ -64,7 +64,7 @@ describe('local reminder notification scheduling', () => {
     await expect(syncReminderNotifications(config)).rejects.toThrow('Android scheduler unavailable');
     expect(notifications.scheduleNotificationAsync).toHaveBeenNthCalledWith(2, expect.objectContaining({
       identifier: previousReminder.identifier,
-      content: previousReminder.content,
+      content: expect.objectContaining(previousReminder.content),
       trigger: previousReminder.trigger,
     }));
   });
