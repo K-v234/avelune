@@ -87,4 +87,4 @@ jobs:
             adb install artifacts/app-release.apk
             adb shell pm grant com.avelune.wellness android.permission.POST_NOTIFICATIONS || true
             curl -Ls "https://get.maestro.mobile.dev" | bash
-            "$HOME/.maestro/bin/maestro" test .maestro || { adb shell uiautomator dump /sdcard/ui.xml; echo "--- SCREEN TEXT"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\+"' | head -40; echo "--- LOGCAT"; adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL|SQLite|avelune" | tail -80; exit 1; }
+            "$HOME/.maestro/bin/maestro" test .maestro || { adb shell uiautomator dump /sdcard/ui.xml; echo "--- SCREEN TEXT"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\+"' | head -40; echo "--- CRASH"; adb logcat -d -b crash | head -60; echo "--- JS"; adb logcat -d | grep -E "ReactNativeJS|E AndroidRuntime|FATAL|SoLoader" | head -40; exit 1; }
