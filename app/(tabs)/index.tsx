@@ -4,11 +4,17 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { BreathingCard } from '@/components/BreathingCard';
+import { formatDate } from '@/components/DateField';
+import { CycleRing } from '@/features/cycle/CycleRing';
+import { buildForecast, PHASE_INFO } from '@/features/cycle/prediction';
+import { getFlag } from '@/features/lock/settings';
+import { syncPeriodAlert } from '@/features/reminders/notificationService';
 import { colors, spacing } from '@/constants/theme';
-import { estimateNextPeriod, listCycles, type CycleRecord } from '@/features/cycle/cycleRepository';
+import { listCycles, type CycleRecord } from '@/features/cycle/cycleRepository';
 import { getWellnessForDate, type DailyWellness } from '@/features/wellness/wellnessRepository';
 import { listMoodCheckinsForDate, type MoodCheckin } from '@/features/wellness/moodCheckinRepository';
-import { daysBetween, toLocalDate, type LocalDate } from '@/lib/date';
+import { toLocalDate, type LocalDate } from '@/lib/date';
 
 const moodLabels: Record<string, string> = {
   great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', difficult: 'Difficult',
@@ -36,6 +42,9 @@ export default function HomeScreen() {
       setCycles(cycleRecords);
       setWellness(dailyRecord);
       setMoodCheckins(checkins);
+      if (await getFlag(db, 'period_alert')) {
+        await syncPeriodAlert(buildForecast(cycleRecords, today)?.nextStart ?? null).catch(() => undefined);
+      }
     } catch {
       Alert.alert('Could not load your day', 'Your local dashboard could not be loaded. Please reopen Avelune.');
     } finally {
@@ -44,9 +53,13 @@ export default function HomeScreen() {
   }, [db, today]);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
-  const active = cycles.find(cycle => !cycle.end_date);
-  const estimate = estimateNextPeriod(cycles);
-  const cycleDay = active ? daysBetween(active.start_date, today) + 1 : null;
+  const forecast = buildForecast(cycles, today);
+  const energy = wellness?.energy ?? [...moodCheckins].reverse().find(item => item.energy !== null)?.energy ?? null;
+  const headline = !forecast ? 'Your story starts here'
+    : forecast.phase === 'period' ? 'Period in progress'
+    : forecast.lateDays > 0 ? `${forecast.lateDays} day(s) past the estimate`
+    : forecast.daysUntilNext === 0 ? 'Period estimated today'
+    : `Period in about ${forecast.daysUntilNext} day(s)`;
   const hasCheckIn = Boolean(moodCheckins.length || wellness && (
     wellness.mood || wellness.energy !== null || wellness.stress !== null ||
     wellness.water_ml > 0 || wellness.sleep_minutes !== null ||
@@ -62,18 +75,26 @@ export default function HomeScreen() {
           <Text style={{ color: colors.muted, fontSize: 15 }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · A little space to check in with yourself.</Text>
         </View>
 
-        <Card style={{ backgroundColor: colors.lilac, padding: 22, gap: 8 }}>
-          <Text style={{ color: colors.plum, fontSize: 13, fontWeight: '700' }}>YOUR CYCLE</Text>
-          <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>{active ? 'Period in progress' : estimate ? 'Your next period estimate' : 'Your story starts here'}</Text>
-          <Text style={{ color: colors.inkSoft, fontSize: 14, lineHeight: 21 }}>
-            {active ? `Your latest period started on ${active.start_date}.` : estimate ? `Around ${estimate.date}, based on ${estimate.basedOn} recent cycle interval(s). This date may vary.` : 'Log at least two period starts to begin seeing a personal cycle estimate.'}
-          </Text>
-          {cycleDay !== null ? <Text style={{ color: colors.plum, fontSize: 12, fontWeight: '700' }}>Cycle day {cycleDay}</Text> : null}
-          <Pressable onPress={() => router.push('/(tabs)/calendar')} style={{ alignSelf: 'flex-start', paddingVertical: 7 }}>
-            <Text style={{ color: colors.plum, fontSize: 13, fontWeight: '700' }}>Open cycle calendar →</Text>
+        <Card style={{ padding: 22, gap: 12 }}>
+          {forecast ? <CycleRing forecast={forecast} /> : null}
+          <Text style={{ color: colors.ink, fontSize: 23, fontWeight: '800', textAlign: 'center' }}>{headline}</Text>
+          {forecast ? (
+            <>
+              <Text style={{ color: colors.inkSoft, textAlign: 'center' }}>Next: {formatDate(forecast.nextStart)} (give or take {forecast.spread} days)</Text>
+              <Text style={{ color: colors.teal, textAlign: 'center' }}>Fertile window: {formatDate(forecast.fertileStart)} – {formatDate(forecast.fertileEnd)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center' }}>{forecast.basedOn ? `Based on ${forecast.basedOn} of your cycle(s).` : 'Assumes a typical 28-day cycle. Add past periods to personalise.'} Estimates only, never contraception.</Text>
+            </>
+          ) : <Text style={{ color: colors.inkSoft, textAlign: 'center' }}>Add your last period to see your cycle ring and estimates.</Text>}
+          <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plumDark, borderRadius: 16, padding: 15, alignItems: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{forecast?.phase === 'period' ? 'Log today or end period' : 'Log a period'}</Text>
           </Pressable>
-          <Text style={{ color: colors.plum, fontSize: 11 }}>Estimates are not guarantees or contraception guidance.</Text>
         </Card>
+        {forecast ? (
+          <Card style={{ gap: 8 }}>
+            <Text style={{ color: colors.plum, fontWeight: '700' }}>TODAY · {PHASE_INFO[forecast.phase].title.toUpperCase()}</Text>
+            {PHASE_INFO[forecast.phase].tips.map(tip => <Text key={tip} style={{ color: colors.inkSoft, lineHeight: 21 }}>• {tip}</Text>)}
+          </Card>
+        ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700' }}>Today's check-in</Text>
@@ -100,7 +121,7 @@ export default function HomeScreen() {
               <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
                 <Text style={{ fontSize: 21 }}>⚡</Text>
                 <Text style={{ color: colors.muted, fontSize: 11 }}>Energy</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{wellness?.energy != null ? wellness.energy + ' / 5' : 'Not logged'}</Text>
+                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{energy != null ? energy + ' / 5' : 'Not logged'}</Text>
               </Card>
             </View>
             <Pressable onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plum, borderRadius: 14, padding: 15, alignItems: 'center' }}>
@@ -108,6 +129,8 @@ export default function HomeScreen() {
             </Pressable>
           </>
         )}
+
+        <BreathingCard />
 
         <Pressable onPress={() => router.push('/(tabs)/insights')}>
           <Card style={{ gap: 5 }}>

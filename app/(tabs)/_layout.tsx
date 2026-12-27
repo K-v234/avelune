@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/constants/theme';
+import { LockGate } from '@/features/lock/LockGate';
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   index: 'home-outline', calendar: 'calendar-outline', track: 'add-circle-outline',
@@ -9,6 +10,7 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 export default function TabLayout() {
   return (
+    <LockGate>
     <Tabs screenOptions={({ route }) => ({
       headerShown: false, tabBarActiveTintColor: colors.plum, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { height: 66, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
@@ -21,5 +23,6 @@ export default function TabLayout() {
       <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
+    </LockGate>
   );
 }

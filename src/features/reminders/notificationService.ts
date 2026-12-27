@@ -5,6 +5,22 @@ const CHANNEL_ID = 'wellness-reminders';
 const GENTLE_CHANNEL_ID = 'wellness-reminders-gentle';
 const IDENTIFIER_PREFIX = 'avelune-reminder-';
 let handlerConfigured = false;
+const PERIOD_ALERT_ID = 'avelune-period-alert';
+
+/** One discreet heads-up at 9 AM, two days before the estimated start. Pass null to cancel. */
+export async function syncPeriodAlert(predictedStart: string | null): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(PERIOD_ALERT_ID);
+  if (!predictedStart) return;
+  const [year, month, day] = predictedStart.split('-').map(Number);
+  const date = new Date(year, month - 1, day - 2, 9, 0, 0);
+  if (date.getTime() <= Date.now()) return;
+  await ensureAndroidChannels();
+  await Notifications.scheduleNotificationAsync({
+    identifier: PERIOD_ALERT_ID,
+    content: { title: 'Avelune', body: 'A little heads-up for the next few days.', sound: false },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}) },
+  });
+}
 async function ensureAndroidChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, { name: 'Wellness reminders', importance: Notifications.AndroidImportance.DEFAULT, vibrationPattern: [0, 180, 120, 180], lightColor: '#A98AC7' });
@@ -33,10 +49,9 @@ async function restorePreviousSchedule(previous: ScheduledReminder[]): Promise<v
     await Notifications.scheduleNotificationAsync({
       identifier: item.identifier,
       content: {
-        ...item.content,
         title: item.content.title ?? 'Avelune reminder',
         body: item.content.body ?? '',
-        badge: item.content.badge ?? undefined,
+        sound: false,
       },
       trigger: item.trigger as Notifications.NotificationTriggerInput,
     });
@@ -70,5 +85,5 @@ export async function syncReminderNotifications(config: ReminderConfig[], gentle
 }
 export async function cancelAveluneReminders(): Promise<void> {
   const existing = await Notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(existing.filter(item => item.identifier.startsWith(IDENTIFIER_PREFIX)).map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+  await Promise.all(existing.filter(item => item.identifier.startsWith(IDENTIFIER_PREFIX) || item.identifier === PERIOD_ALERT_ID).map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
 }

@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, spacing } from '@/constants/theme';
 import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
+import { buildForecast } from '@/features/cycle/prediction';
 import { averageCycleLength, estimateNextPeriod, listCycles, listPeriodDays, type CycleRecord, type PeriodDayRecord } from '@/features/cycle/cycleRepository';
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -57,7 +58,20 @@ export default function CalendarScreen() {
     Object.values(days).flat().forEach(day => { result[day.date] = day; });
     return result;
   }, [days]);
+  const forecast = buildForecast(cycles, today);
+  const kindOf = (date: string): 'period' | 'predicted' | 'ovulation' | 'fertile' | null => {
+    if (logged[date] || cycles.some(cycle => date >= cycle.start_date && date <= (cycle.end_date ?? today))) return 'period';
+    if (!forecast) return null;
+    const windows = [{ ovulation: forecast.ovulation, fertileStart: forecast.fertileStart, fertileEnd: forecast.fertileEnd }, ...forecast.upcoming];
+    if (forecast.upcoming.some(item => date > today && date >= item.start && date <= item.end)) return 'predicted';
+    if (windows.some(item => item.ovulation === date)) return 'ovulation';
+    if (windows.some(item => date >= item.fertileStart && date <= item.fertileEnd)) return 'fertile';
+    return null;
+  };
+  const kindColor = { period: colors.blush, predicted: '#FF6FA555', ovulation: colors.amber, fertile: colors.teal };
+  const kindText = { period: 'Recorded period', predicted: 'Estimated period', ovulation: 'Estimated ovulation', fertile: 'Estimated fertile window' };
   const selectedFlow = logged[selectedDate]?.flow;
+  const selectedKind = kindOf(selectedDate);
   const monthLabel = parseLocalDate(month).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   return (
@@ -80,25 +94,23 @@ export default function CalendarScreen() {
             <View key={week} style={{ flexDirection: 'row' }}>
               {calendarCells.slice(week * 7, week * 7 + 7).map(date => {
                 const inMonth = date.slice(0, 7) === month.slice(0, 7);
-                const isLogged = Boolean(logged[date]);
                 const isSelected = selectedDate === date;
-                const isPredicted = estimate?.date === date;
+                const kind = kindOf(date);
                 return (
-                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (isLogged ? ', period logged' : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, minHeight: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: isSelected ? colors.plum : 'transparent', opacity: inMonth ? 1 : 0.35 }}>
+                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, minHeight: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: isSelected ? colors.plum : 'transparent', opacity: inMonth ? 1 : 0.35 }}>
                     <Text style={{ color: isSelected ? '#FFFFFF' : colors.ink, fontSize: 13, fontWeight: date === today ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
-                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: isLogged ? (isSelected ? '#FFFFFF' : colors.plum) : isPredicted ? (isSelected ? '#FFFFFF' : colors.blush) : 'transparent' }} />
+                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: kind ? kindColor[kind] : 'transparent' }} />
                   </Pressable>
                 );
               })}
             </View>
           ))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-            <Text style={{ color: colors.muted, fontSize: 11 }}>● Logged period</Text>
-            <Text style={{ color: colors.blush, fontSize: 11 }}>● Estimate</Text>
+            {(Object.keys(kindText) as (keyof typeof kindText)[]).map(key => <Text key={key} style={{ color: kindColor[key], fontSize: 11 }}>● {kindText[key]}</Text>)}
           </View>
           <View style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 12, gap: 4 }}>
             <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>{selectedDate}</Text>
-            <Text style={{ color: colors.ink, fontSize: 13 }}>{selectedFlow ? 'Recorded flow: ' + selectedFlow : estimate?.date === selectedDate ? 'Rough next-period estimate' : 'No period flow recorded for this date.'}</Text>
+            <Text style={{ color: colors.ink, fontSize: 13 }}>{selectedFlow ? 'Recorded flow: ' + selectedFlow : selectedKind ? kindText[selectedKind] : 'Nothing recorded or estimated for this date.'}</Text>
           </View>
         </Card>
 
@@ -107,7 +119,7 @@ export default function CalendarScreen() {
           <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>{average ? `About ${average} days` : 'Building your history'}</Text>
           <Text style={{ color: colors.inkSoft, fontSize: 13, lineHeight: 20 }}>{average ? 'Median interval between your logged period starts.' : 'Log at least two period starts to calculate a personal interval.'}</Text>
           {estimate ? (
-            <View style={{ marginTop: 8, padding: 13, borderRadius: 13, backgroundColor: '#FFFFFF99' }}>
+            <View style={{ marginTop: 8, padding: 13, borderRadius: 13, backgroundColor: colors.surface }}>
               <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>ROUGH NEXT-PERIOD ESTIMATE</Text>
               <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700', marginTop: 5 }}>{estimate.date}</Text>
               <Text style={{ color: colors.muted, fontSize: 11, marginTop: 5 }}>Based on {estimate.basedOn} recent cycle interval(s). This is an estimate, not a guarantee.</Text>

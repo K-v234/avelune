@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -418,5 +418,14 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
         if (file.exists) file.delete();
       }
     }
+  }
+}
+
+/** Removes backup copies the file picker or report export left in the app cache. */
+export function deleteCachedPrivateFiles(directory: Directory = Paths.cache): void {
+  if (!directory.exists) return;
+  for (const entry of directory.list()) {
+    if (entry instanceof Directory) deleteCachedPrivateFiles(entry);
+    else if (/\.avlbackup$|^avelune-report.*\.txt$/i.test(entry.name)) entry.delete();
   }
 }

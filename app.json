@@ -5,21 +5,48 @@
     "scheme": "avelune",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
-      ["expo-sqlite", { "useSQLCipher": true }],
-      ["expo-secure-store", { "configureAndroidBackup": true }],
-      ["expo-notifications", { "defaultChannel": "wellness-reminders" }]
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "wellness-reminders"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock your private Avelune journal."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true },
+    "experiments": {
+      "typedRoutes": true
+    },
     "android": {
       "package": "com.avelune.wellness",
       "allowBackup": false,
-      "blockedPermissions": ["android.permission.INTERNET"],
+      "blockedPermissions": [
+        "android.permission.INTERNET"
+      ],
       "edgeToEdgeEnabled": true
     },
-    "web": { "bundler": "metro" }
+    "web": {
+      "bundler": "metro"
+    }
   }
 }

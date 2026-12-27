@@ -134,3 +134,48 @@ export function estimateNextPeriod(cycles: CycleRecord[]): { date: string; cycle
   const length = Math.round(median(recent));
   return { date: addDays(completeStarts[completeStarts.length - 1].start_date, length), cycleLength: length, basedOn: recent.length };
 }
+
+const MAX_PERIOD_DAYS = 15;
+
+async function assertValidRange(db: SQLiteDatabase, start: string, end: string | null, ignoreId: number): Promise<void> {
+  parseLocalDate(start);
+  if (end !== null) parseLocalDate(end);
+  if (start > today() || (end !== null && end > today())) throw new Error('Period dates cannot be in the future.');
+  if (end !== null && end < start) throw new Error('End date cannot be before the start date.');
+  if (end !== null && daysBetween(start, end) + 1 > MAX_PERIOD_DAYS) throw new Error(`One period can be at most ${MAX_PERIOD_DAYS} days.`);
+  const others = (await db.getAllAsync<CycleRecord>('SELECT * FROM cycles WHERE id != ?', ignoreId));
+  const last = end ?? today();
+  if (others.some(other => other.start_date <= last && (other.end_date ?? today()) >= start)) {
+    throw new Error('These dates overlap another recorded period.');
+  }
+  if (end === null && others.some(other => other.start_date > start)) throw new Error('Only the latest period can be in progress.');
+}
+
+/** Adds a finished period anywhere in history, in any order. */
+export async function addPastPeriod(db: SQLiteDatabase, start: string, end: string, flow: FlowLevel = 'medium'): Promise<void> {
+  await withSerializedTransaction(db, async () => {
+    await assertValidRange(db, start, end, 0);
+    const now = new Date().toISOString();
+    const result = await db.runAsync('INSERT INTO cycles (start_date, end_date, created_at, updated_at) VALUES (?, ?, ?, ?)', start, end, now, now);
+    await db.runAsync('INSERT INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, ?, ?)', result.lastInsertRowId, start, flow, now);
+  });
+}
+
+/** Corrects a period's dates. A null end keeps it in progress. Flow days outside the new range are removed. */
+export async function updatePeriod(db: SQLiteDatabase, id: number, start: string, end: string | null): Promise<void> {
+  await withSerializedTransaction(db, async () => {
+    await assertValidRange(db, start, end, id);
+    const now = new Date().toISOString();
+    const result = await db.runAsync('UPDATE cycles SET start_date = ?, end_date = ?, updated_at = ? WHERE id = ?', start, end, now, id);
+    if (result.changes !== 1) throw new Error('Period not found.');
+    await db.runAsync('DELETE FROM period_days WHERE cycle_id = ? AND (date < ? OR date > ?)', id, start, end ?? today());
+    await db.runAsync("INSERT OR IGNORE INTO period_days (cycle_id, date, flow, created_at) VALUES (?, ?, 'medium', ?)", id, start, now);
+  });
+}
+
+export async function deletePeriod(db: SQLiteDatabase, id: number): Promise<void> {
+  await withSerializedTransaction(db, async () => {
+    await db.runAsync('DELETE FROM period_days WHERE cycle_id = ?', id);
+    await db.runAsync('DELETE FROM cycles WHERE id = ?', id);
+  });
+}

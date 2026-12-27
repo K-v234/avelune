@@ -12,7 +12,8 @@ import { getGentleMode, saveGentleMode } from '@/features/reminders/gentleModeRe
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
-import { createEncryptedBackup, deleteLocalEncryptedBackups, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { createEncryptedBackup, deleteLocalEncryptedBackups, deleteCachedPrivateFiles, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { ProtectionCard } from '@/features/lock/ProtectionCard';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
@@ -155,7 +156,7 @@ export default function ProfileScreen() {
         'Replace this device’s Avelune data?',
         `Restore "${selected.name}"? Your current profile, cycle and symptom records, wellness entries, meals, doctor visit notes, personal library notes and reminder settings will be replaced. A backup with the wrong passphrase or invalid contents will be rejected without changing your data.`,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: 'Cancel', style: 'cancel', onPress: () => deleteCachedPrivateFiles() },
           { text: 'Restore backup', style: 'destructive', onPress: () => {
             void (async () => {
               if (backupBusy) return;
@@ -187,6 +188,7 @@ export default function ProfileScreen() {
               } catch (error) {
                 Alert.alert('Restore failed', error instanceof Error ? error.message : 'Your existing data has been kept. Please check the backup and passphrase.');
               } finally {
+                deleteCachedPrivateFiles();
                 setBackupBusy(false);
               }
             })();
@@ -206,6 +208,7 @@ export default function ProfileScreen() {
         try {
           await cancelAveluneReminders();
           await deleteLocalEncryptedBackups(db);
+          deleteCachedPrivateFiles();
           await deleteAllPersonalData(db);
           router.replace('/onboarding');
         } catch { Alert.alert('Deletion incomplete', 'Avelune could not delete all local data. Please try again before sharing or handing over this device.'); }
@@ -237,6 +240,7 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
           <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
+        <ProtectionCard />
         <DoctorVisitCard />
         <PersonalLibraryCard />
         <Card style={{ gap: 9 }}>

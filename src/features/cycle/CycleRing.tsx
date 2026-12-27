@@ -1,0 +1,38 @@
+import { Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { colors } from '@/constants/theme';
+import { daysBetween, addDays } from '@/lib/date';
+import type { Forecast } from './prediction';
+
+const SIZE = 250;
+const RADIUS = 108;
+const LENGTH = 2 * Math.PI * RADIUS;
+
+/** One lap is one cycle: period, estimated fertile window, and today's position. */
+export function CycleRing({ forecast }: { forecast: Forecast }) {
+  const { cycleLength, periodLength, cycleDay, fertileStart, nextStart } = forecast;
+  const cycleStart = addDays(nextStart, -cycleLength);
+  const fertileOffset = daysBetween(cycleStart, fertileStart);
+  const arc = (from: number, days: number, color: string) => (
+    <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={color} strokeWidth={16} fill="none" strokeLinecap="round"
+      strokeDasharray={`${LENGTH * days / cycleLength} ${LENGTH}`}
+      strokeDashoffset={-LENGTH * from / cycleLength}
+      rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`} />
+  );
+  const angle = (Math.min(cycleDay, cycleLength) - 0.5) / cycleLength * 2 * Math.PI - Math.PI / 2;
+  return (
+    <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }} accessible accessibilityLabel={`Cycle day ${cycleDay} of about ${cycleLength}`}>
+      <Svg width={SIZE} height={SIZE}>
+        <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.lilac} strokeWidth={16} fill="none" />
+        {arc(0, periodLength, colors.blush)}
+        {arc(Math.max(0, fertileOffset), 7, colors.teal)}
+        <Circle cx={SIZE / 2 + RADIUS * Math.cos(angle)} cy={SIZE / 2 + RADIUS * Math.sin(angle)} r={11} fill={colors.ink} stroke={colors.plum} strokeWidth={5} />
+      </Svg>
+      <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.muted, fontSize: 12, letterSpacing: 2 }}>CYCLE DAY</Text>
+        <Text style={{ color: colors.ink, fontSize: 58, fontWeight: '800' }}>{cycleDay}</Text>
+        <Text style={{ color: colors.inkSoft, fontSize: 13 }}>of about {cycleLength}</Text>
+      </View>
+    </View>
+  );
+}

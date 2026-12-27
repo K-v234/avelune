@@ -4,6 +4,9 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
+import { formatDate } from '@/components/DateField';
+import { cycleIntervals } from '@/features/cycle/prediction';
+import { topPeriodSymptoms } from '@/features/symptoms/periodSymptoms';
 import { colors, spacing } from '@/constants/theme';
 import { listWellness, type DailyWellness } from '@/features/wellness/wellnessRepository';
 import { buildWellnessChanges, buildWellnessPatterns } from '@/features/wellness/wellnessPatterns';
@@ -112,6 +115,9 @@ export default function InsightsScreen() {
     [patterns, symptoms, checkins, today],
   );
 
+  const intervals = cycleIntervals(cycles).slice(-8);
+  const periodSymptoms = topPeriodSymptoms(cycles, symptoms);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
@@ -124,6 +130,23 @@ export default function InsightsScreen() {
               <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>RECORDED HISTORY · LAST 30 DAYS</Text>
               <Text style={{ color: colors.ink, fontSize: 27, fontWeight: '700' }}>{patterns.entries} recorded day(s)</Text>
               <Text style={{ color: colors.inkSoft, fontSize: 13 }}>{checkins.length} time-slot check-ins in saved history · {meals.length} recent meal entries.</Text>
+            </Card>
+
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle lengths</Text>
+              {intervals.length ? intervals.map(item => (
+                <View key={item.start} accessible accessibilityLabel={`Cycle from ${item.start}: ${item.days} days`} style={{ gap: 4 }}>
+                  <Text style={{ color: colors.muted, fontSize: 11 }}>{formatDate(item.start)} · {item.days} days</Text>
+                  <View style={{ height: 8, borderRadius: 4, width: `${item.days / 60 * 100}%`, backgroundColor: colors.plum }} />
+                </View>
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Log two periods to see how your cycle length changes.</Text>}
+            </Card>
+
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Symptoms during your period</Text>
+              {periodSymptoms.length ? periodSymptoms.map(item => (
+                <Text key={item.symptom} style={{ color: colors.inkSoft }}>{SYMPTOM_LABELS[item.symptom]} · {item.days} day(s), average {item.severity}/5</Text>
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Symptoms logged on period days will be ranked here.</Text>}
             </Card>
 
             <Card style={{ gap: 9 }}>

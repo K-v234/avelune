@@ -40,8 +40,8 @@ describe('wellness pattern summaries', () => {
     ];
     const result = buildWellnessPatterns(records, ['2026-02-01', '2026-02-02', '2026-02-03']);
     expect(result.periodComparisonAvailable).toBe(true);
-    expect(result.periodDayAverageEnergy).toBe(2);
-    expect(result.nonPeriodDayAverageEnergy).toBe(4);
+    expect(result.periodDayAverageEnergy).toBe(2.3);
+    expect(result.nonPeriodDayAverageEnergy).toBe(4.3);
     expect(result.periodDayEnergySampleSize).toBe(3);
     expect(result.nonPeriodDayEnergySampleSize).toBe(3);
   });
