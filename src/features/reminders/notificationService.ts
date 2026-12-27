@@ -36,6 +36,7 @@ async function restorePreviousSchedule(previous: ScheduledReminder[]): Promise<v
         ...item.content,
         title: item.content.title ?? 'Avelune reminder',
         body: item.content.body ?? '',
+        badge: item.content.badge ?? undefined,
       },
       trigger: item.trigger as Notifications.NotificationTriggerInput,
     });
