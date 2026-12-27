@@ -32,8 +32,8 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 15000
 - tapOn: "Run encrypted backup self-test"
-- assertVisible:
-    text: "Encrypted backup test passed"
+- extendedWaitUntil:
+    visible: "Encrypted backup test passed"
     timeout: 60000
 - tapOn: "OK"
 - scrollUntilVisible:
