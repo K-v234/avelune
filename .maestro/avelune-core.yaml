@@ -29,6 +29,9 @@ appId: com.avelune.wellness
     centerElement: true
 - tapOn:
     id: "save-smart-checkin"
+- extendedWaitUntil:
+    visible: "Check-in saved"
+    timeout: 20000
 - tapOn: "OK"
 - scrollUntilVisible:
     element:
