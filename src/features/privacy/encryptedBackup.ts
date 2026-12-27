@@ -151,34 +151,33 @@ export async function createEncryptedBackup(db: SQLiteDatabase, passphrase: stri
 
   try {
     return await withDatabaseLock(db, async () => {
-    const sourcePath = requireDatabaseFilePath(db);
-    const randomBytes = await Crypto.getRandomBytesAsync(8);
-    const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
-    const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
-    outputUri = fileUriFromNativePath(outputPath);
-    await assertSQLCipher(db);
-    const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
-    assertIntegrityResults(sourceIntegrity, 'Avelune’s current database');
+      try {
+        const sourcePath = requireDatabaseFilePath(db);
+        const randomBytes = await Crypto.getRandomBytesAsync(8);
+        const random = Array.from(randomBytes).map(value => value.toString(16).padStart(2, '0')).join('');
+        const outputPath = `${sourcePath}.backup-${Date.now()}-${random}.avlbackup`;
+        outputUri = fileUriFromNativePath(outputPath);
+        await assertSQLCipher(db);
+        const sourceIntegrity = await db.getAllAsync<{ integrity_check: string }>('PRAGMA integrity_check');
+        assertIntegrityResults(sourceIntegrity, 'Avelune’s current database');
 
-    await attachBackup(db, outputPath, passphrase, EXPORT_ALIAS);
-    attached = true;
-    await db.getFirstAsync(`SELECT sqlcipher_export('${EXPORT_ALIAS}') AS result`);
-    await db.execAsync(`PRAGMA ${EXPORT_ALIAS}.user_version = ${DATABASE_SCHEMA_VERSION};`);
-    await validateAttachedBackup(db, EXPORT_ALIAS);
-    if (!outputUri) throw new Error('The encrypted backup output path was not created.');
-    succeeded = true;
-    return outputUri;
-  } finally {
-    if (attached) {
-      try { await db.execAsync(`DETACH DATABASE ${EXPORT_ALIAS};`); } catch { /* Preserve the original export error. */ }
-    }
-    if (!succeeded) {
-      if (outputUri) {
-        const file = new File(outputUri);
-        if (file.exists) file.delete();
+        await attachBackup(db, outputPath, passphrase, EXPORT_ALIAS);
+        attached = true;
+        await db.getFirstAsync(`SELECT sqlcipher_export('${EXPORT_ALIAS}') AS result`);
+        await db.execAsync(`PRAGMA ${EXPORT_ALIAS}.user_version = ${DATABASE_SCHEMA_VERSION};`);
+        await validateAttachedBackup(db, EXPORT_ALIAS);
+        if (!outputUri) throw new Error('The encrypted backup output path was not created.');
+        succeeded = true;
+        return outputUri;
+      } finally {
+        if (attached) {
+          try { await db.execAsync(`DETACH DATABASE ${EXPORT_ALIAS};`); } catch { /* Preserve the original export error. */ }
+        }
+        if (!succeeded && outputUri) {
+          const file = new File(outputUri);
+          if (file.exists) file.delete();
+        }
       }
-    }
-    }
     });
   } finally {
     operationInProgress = false;
