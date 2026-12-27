@@ -14,18 +14,48 @@ appId: com.avelune.wellness
       text: "Smart check-in"
     direction: DOWN
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "😊 Great"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn: "😊 Great"
+- scrollUntilVisible:
+    element:
+      id: "save-smart-checkin"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "save-smart-checkin"
 - tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      text: "1 of 4 time slots recorded for this date."
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "1 of 4 time slots recorded for this date."
 - scrollUntilVisible:
     element:
       text: "Body journal · symptoms"
     direction: DOWN
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Save symptom entry"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn: "Save symptom entry"
 - tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      text: "Cramps · 3/5"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - assertVisible: "Cramps · 3/5"
 - tapOn: "Profile"
 - scrollUntilVisible:
@@ -53,6 +83,12 @@ appId: com.avelune.wellness
       text: "Gentle Mode"
     direction: DOWN
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "gentle-mode"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "gentle-mode"
 - assertVisible: "Gentle delivery is on"
@@ -64,6 +100,12 @@ appId: com.avelune.wellness
       text: "Daily reminders"
     direction: DOWN
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "reminder-breakfast"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn:
     id: "reminder-breakfast"
 - assertVisible: "Breakfast check-in · On"
