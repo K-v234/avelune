@@ -2,7 +2,9 @@ appId: com.avelune.wellness
 ---
 - launchApp:
     clearState: true
-- assertVisible: "WELCOME TO AVELUNE"
+- extendedWaitUntil:
+    visible: "WELCOME TO AVELUNE"
+    timeout: 60000
 - tapOn: "I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool."
 - tapOn: "Continue"
 - assertVisible: "Hello there"

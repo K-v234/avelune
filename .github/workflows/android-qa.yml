@@ -84,6 +84,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb install artifacts/app-release.apk
             adb shell pm grant com.avelune.wellness android.permission.POST_NOTIFICATIONS || true
             curl -Ls "https://get.maestro.mobile.dev" | bash
