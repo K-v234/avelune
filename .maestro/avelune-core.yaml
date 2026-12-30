@@ -120,7 +120,7 @@ appId: com.avelune.wellness
 - scrollUntilVisible:
     element:
       text: "Run encrypted backup self-test"
-    direction: DOWN
+    direction: UP
     timeout: 15000
 - tapOn: "Run encrypted backup self-test"
 - extendedWaitUntil:
