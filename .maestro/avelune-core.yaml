@@ -34,6 +34,11 @@ appId: com.avelune.wellness
 - tapOn: "Start Cramps routine"
 - assertVisible: "Warmth"
 - takeScreenshot: 03-care
+- scrollUntilVisible:
+    element:
+      text: "Stop routine"
+    direction: DOWN
+    timeout: 20000
 - tapOn: "Stop routine"
 - tapOn: "Profile"
 - scrollUntilVisible:
