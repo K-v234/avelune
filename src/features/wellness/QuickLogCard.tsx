@@ -5,7 +5,7 @@ import { Card } from '@/components/Card';
 import { Bouncy } from '@/components/Motion';
 import { colors } from '@/constants/theme';
 import { toLocalDate } from '@/lib/date';
-import { listMoodCheckinsForDate, saveMoodCheckin, type CheckinSlot } from './moodCheckinRepository';
+import { currentSlot, listMoodCheckinsForDate, saveMoodCheckin } from './moodCheckinRepository';
 import { addWater, type Mood } from './wellnessRepository';
 
 const MOODS: { mood: Mood; emoji: string; label: string }[] = [
@@ -13,10 +13,6 @@ const MOODS: { mood: Mood; emoji: string; label: string }[] = [
   { mood: 'okay', emoji: '😌', label: 'Okay' }, { mood: 'low', emoji: '🥺', label: 'Low' },
   { mood: 'difficult', emoji: '😣', label: 'Hard' },
 ];
-
-export function currentSlot(hour: number): CheckinSlot {
-  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
-}
 
 /** One tap saves how she feels right now, keeping anything already written for this time of day. */
 export function QuickLogCard({ onSaved }: { onSaved: () => Promise<void> }) {
