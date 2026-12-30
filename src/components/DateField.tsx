@@ -18,7 +18,7 @@ export function monthCells(month: string): string[] {
 }
 
 /** Tap to pick a past or present date; no typing. */
-export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (date: string) => void }) {
+export function DateField({ label, value, onChange, allowFuture = false }: { label: string; value: string; onChange: (date: string) => void; allowFuture?: boolean }) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(value.slice(0, 7) + '-01');
   const today = toLocalDate(new Date());
@@ -40,7 +40,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
             {Array.from({ length: 6 }, (_, week) => (
               <View key={week} style={{ flexDirection: 'row' }}>
                 {cells.slice(week * 7, week * 7 + 7).map(date => (
-                  <Pressable key={date} accessibilityLabel={date} disabled={date > today} onPress={() => { onChange(date); setOpen(false); }} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: date === value ? colors.plumDark : 'transparent', opacity: date > today ? 0.2 : date.slice(0, 7) === month.slice(0, 7) ? 1 : 0.4 }}>
+                  <Pressable key={date} accessibilityLabel={date} disabled={!allowFuture && date > today} onPress={() => { onChange(date); setOpen(false); }} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: date === value ? colors.plumDark : 'transparent', opacity: !allowFuture && date > today ? 0.2 : date.slice(0, 7) === month.slice(0, 7) ? 1 : 0.4 }}>
                     <Text style={{ color: colors.ink }}>{Number(date.slice(-2))}</Text>
                   </Pressable>
                 ))}

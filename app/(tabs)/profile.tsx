@@ -5,6 +5,7 @@ import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
 import { getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
@@ -13,6 +14,7 @@ import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifica
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
 import { createEncryptedBackup, deleteLocalEncryptedBackups, deleteCachedPrivateFiles, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { NotesEditorCard } from '@/features/notes/NotesEditorCard';
 import { ProtectionCard } from '@/features/lock/ProtectionCard';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
@@ -219,6 +221,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: 16 }}>
+        <Glow />
         <View style={{ gap: 5 }}>
           <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR SPACE</Text>
           <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Profile & privacy</Text>
@@ -241,6 +244,7 @@ export default function ProfileScreen() {
           <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
         <ProtectionCard />
+        <NotesEditorCard />
         <DoctorVisitCard />
         <PersonalLibraryCard />
         <Card style={{ gap: 9 }}>

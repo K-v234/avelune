@@ -63,3 +63,11 @@ Data deletion clears profile, cycle, symptom, wellness, meal, doctor visit, pers
 Encrypted backups use SQLCipher database export and a user-supplied passphrase. The passphrase is not stored by Avelune. Restores accept only schema-compatible Avelune backup files, validate database integrity and table structure before writing, and replace data rows transactionally. Losing the passphrase makes a backup unrecoverable. Backups should still be stored in a location the user controls.
 
 Avelune is not a medical device. Cycle estimates are approximate and must not be presented as diagnosis, fertility guarantees or contraception guidance.
+
+
+## Made for her
+
+- **Love notes** (Profile): write a message for any day, period days or a date. It shows sealed on Home.
+- **One-tap logging**: mood and water straight from Home.
+- **Comfort corner**: timed routines for cramps, tiredness, low mood and sleep.
+- **Predictions**: weights recent cycles, leaves out one-off unusual ones and shows its confidence.

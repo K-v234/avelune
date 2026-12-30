@@ -14,6 +14,53 @@ appId: com.avelune.wellness
 - tapOn: "I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool."
 - tapOn: "Continue"
 - assertVisible: "Hello there"
+- takeScreenshot: 01-home-first-run
+- scrollUntilVisible:
+    element:
+      text: ".*Great.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Quick mood Great"
+- extendedWaitUntil:
+    visible: "Saved: feeling great.*"
+    timeout: 20000
+- takeScreenshot: 02-quick-log
+- scrollUntilVisible:
+    element:
+      text: "Start Cramps routine"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Start Cramps routine"
+- assertVisible: "Warmth"
+- takeScreenshot: 03-care
+- tapOn: "Stop routine"
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      text: "Love note text"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Love note text"
+- inputText: "You are loved"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Hide this note"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Hide this note"
+- takeScreenshot: 04-notes
+- tapOn: "Home"
+- scrollUntilVisible:
+    element:
+      text: "Open your note"
+    direction: UP
+    timeout: 20000
+- tapOn: "Open your note"
+- assertVisible: "You are loved"
+- takeScreenshot: 05-note-opened
 - tapOn: "Track"
 - scrollUntilVisible:
     element:

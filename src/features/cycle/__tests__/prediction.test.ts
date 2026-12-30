@@ -30,3 +30,21 @@ describe('summaries', () => {
     expect(topPeriodSymptoms(history, symptoms)).toEqual([{ symptom: 'cramps', days: 1, severity: 4 }]);
   });
 });
+
+describe('learning from history', () => {
+  const starts = (days: number[]) => days.reduce<string[]>((all, gap) => {
+    const date = new Date(all[all.length - 1] + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + gap);
+    return [...all, date.toISOString().slice(0, 10)];
+  }, ['2026-01-01']).map((start, index) => cycle(index + 1, start, start));
+
+  it('ignores a one-off long cycle', () => {
+    expect(buildForecast(starts([28, 28, 45, 28, 29]), '2026-12-01')).toMatchObject({ cycleLength: 28, skipped: 1, confidence: 'high' });
+  });
+  it('is unsure when cycles vary a lot', () => {
+    expect(buildForecast(starts([24, 35, 27]), '2026-12-01')).toMatchObject({ confidence: 'low' });
+  });
+  it('reports how far off past estimates were', () => {
+    expect(buildForecast(starts([28, 28, 30]), '2026-12-01')?.typicalError).toBe(2);
+  });
+});

@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
 import { formatDate } from '@/components/DateField';
 import { cycleIntervals } from '@/features/cycle/prediction';
 import { topPeriodSymptoms } from '@/features/symptoms/periodSymptoms';
@@ -121,6 +122,7 @@ export default function InsightsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
+        <Glow />
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR PATTERNS</Text>
         <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>My Body, My Patterns</Text>
         <Text style={{ color: colors.muted, lineHeight: 21 }}>A private summary of what you choose to record. These observations describe your entries; they do not establish cause or diagnose a condition.</Text>

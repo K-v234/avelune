@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '@/constants/theme';
 import { daysBetween, addDays } from '@/lib/date';
@@ -20,14 +21,23 @@ export function CycleRing({ forecast }: { forecast: Forecast }) {
       rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`} />
   );
   const angle = (Math.min(cycleDay, cycleLength) - 0.5) / cycleLength * 2 * Math.PI - Math.PI / 2;
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 2200, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  const dotX = SIZE / 2 + RADIUS * Math.cos(angle);
+  const dotY = SIZE / 2 + RADIUS * Math.sin(angle);
   return (
     <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }} accessible accessibilityLabel={`Cycle day ${cycleDay} of about ${cycleLength}`}>
       <Svg width={SIZE} height={SIZE}>
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.lilac} strokeWidth={16} fill="none" />
         {arc(0, periodLength, colors.blush)}
         {arc(Math.max(0, fertileOffset), 7, colors.teal)}
-        <Circle cx={SIZE / 2 + RADIUS * Math.cos(angle)} cy={SIZE / 2 + RADIUS * Math.sin(angle)} r={11} fill={colors.ink} stroke={colors.plum} strokeWidth={5} />
+        <Circle cx={dotX} cy={dotY} r={11} fill={colors.ink} stroke={colors.plum} strokeWidth={5} />
       </Svg>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: dotX - 14, top: dotY - 14, width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 2.1] }) }] }} />
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: colors.muted, fontSize: 12, letterSpacing: 2 }}>CYCLE DAY</Text>
         <Text style={{ color: colors.ink, fontSize: 58, fontWeight: '800' }}>{cycleDay}</Text>

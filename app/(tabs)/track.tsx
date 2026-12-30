@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
 import { DateField } from '@/components/DateField';
 import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
@@ -64,6 +65,7 @@ export default function TrackScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
+        <Glow />
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>CYCLE TRACKING</Text>
         <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Your period</Text>
         <Text style={{ color: colors.muted, lineHeight: 21 }}>Record period dates and flow, or correct an earlier entry. Your records stay on this device.</Text>

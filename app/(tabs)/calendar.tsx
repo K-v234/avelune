@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
 import { colors, spacing } from '@/constants/theme';
 import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
 import { buildForecast } from '@/features/cycle/prediction';
@@ -77,6 +78,7 @@ export default function CalendarScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
+        <Glow />
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR HISTORY</Text>
         <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Cycle calendar</Text>
         <Text style={{ color: colors.muted, lineHeight: 21 }}>Explore your month and the dates you have logged. Predictions appear only after enough history is available.</Text>
