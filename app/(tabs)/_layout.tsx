@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/constants/theme';
 import { useReducedMotion } from '@/design/useReducedMotion';
 import { useThemeName } from '@/design/themeStore';
+import { AssistantOverlay } from '@/features/assistant/AssistantOverlay';
 import { LockGate } from '@/features/lock/LockGate';
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -29,6 +30,7 @@ export default function TabLayout() {
       <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
       <Tabs.Screen name="profile" options={{ title: 'You' }} />
     </Tabs>
+    <AssistantOverlay />
     </LockGate>
   );
 }

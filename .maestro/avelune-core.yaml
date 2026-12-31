@@ -254,6 +254,15 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 30000
 - takeScreenshot: 14-doctor-summary
+- tapOn:
+    id: "assistant-open"
+- tapOn: "Which symptom do I log most\\?"
+- assertVisible: ".*I need to read your symptoms records.*"
+- tapOn: "Symptoms"
+- tapOn: "Which symptom do I log most\\?"
+- assertVisible: ".*cramps appears most.*"
+- takeScreenshot: 15-assistant
+- tapOn: "Close"
 - tapOn: "You"
 - scrollUntilVisible:
     element:
