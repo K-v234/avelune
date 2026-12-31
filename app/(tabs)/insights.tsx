@@ -185,10 +185,10 @@ export default function InsightsScreen() {
                   <Text style={{ color: colors.ink, fontWeight: '700' }}>{memory.title}</Text>
                   <Text style={{ color: colors.inkSoft, fontSize: 12, lineHeight: 18 }}>{memory.detail}</Text>
                   <Text style={{ color: colors.muted, fontSize: 10 }}>Based on {memory.sampleSize} logged observation(s) · {memory.id === 'mood' || memory.id === 'cycle-energy' || memory.id === 'stress-sleep' ? 'last 30' : 'last 90'} days · method {MEMORY_VERSION} · seen {today}</Text>
-                  <Pressable accessibilityRole="button" onPress={() => saveHidden([...hidden, memory.id])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.blush, fontSize: 12 }}>Not useful, hide this</Text></Pressable>
+                  <Pressable hitSlop={6} accessibilityRole="button" onPress={() => saveHidden([...hidden, memory.id])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.blush, fontSize: 12 }}>Not useful, hide this</Text></Pressable>
                 </View>
               )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your personal observations will appear when there are enough recorded entries to support a useful summary.</Text>}
-              {hidden.length ? <Pressable accessibilityRole="button" onPress={() => saveHidden([])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontSize: 12 }}>Show {hidden.length} hidden observation(s)</Text></Pressable> : null}
+              {hidden.length ? <Pressable hitSlop={6} accessibilityRole="button" onPress={() => saveHidden([])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontSize: 12 }}>Show {hidden.length} hidden observation(s)</Text></Pressable> : null}
             </Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {[

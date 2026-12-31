@@ -10,9 +10,9 @@ import { listCycles } from '@/features/cycle/cycleRepository';
 import { listRecentSymptoms } from '@/features/symptoms/symptomRepository';
 import { listWellness } from '@/features/wellness/wellnessRepository';
 import { toLocalDate } from '@/lib/date';
-import { answer, PROMPTS, SCOPES, type Scope } from './engine';
+import { answer, keepable, PROMPTS, SCOPES, type Scope } from './engine';
 
-interface Turn { from: 'me' | 'app'; text: string; evidence?: string[] }
+interface Turn { from: 'me' | 'app'; text: string; evidence?: string[]; private?: boolean }
 
 /** Drawn inside LockGate (not a Modal) so the app lock also covers it. */
 export function AssistantOverlay({ children }: { children: ReactNode }) {
@@ -57,10 +57,10 @@ export function AssistantOverlay({ children }: { children: ReactNode }) {
         allowed.includes('wellness') ? listWellness(db, 30) : [],
       ]);
       const reply = answer(clean, { cycles, symptoms, wellness }, allowed, toLocalDate(new Date()));
-      const next: Turn[] = [...turns, { from: 'me' as const, text: clean }, { from: 'app' as const, text: reply.text, evidence: reply.evidence }].slice(-40);
+      const next: Turn[] = [...turns, { from: 'me' as const, text: clean, private: reply.private }, { from: 'app' as const, text: reply.text, evidence: reply.evidence, private: reply.private }].slice(-40);
       setTurns(next);
-      // Crisis messages are shown but never kept.
-      if (!reply.private) await write('assistant_history', JSON.stringify(next));
+      // Crisis messages are shown but never kept, including by later saves.
+      await write('assistant_history', JSON.stringify(keepable(next)));
     } catch { Alert.alert('Could not answer', 'Please try again.'); }
   }
 
@@ -75,7 +75,7 @@ export function AssistantOverlay({ children }: { children: ReactNode }) {
   }
 
   const chip = (label: string, onPress: () => void, on = false, testID?: string) => (
-    <Pressable key={label} testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
+    <Pressable hitSlop={6} key={label} testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
       <Text style={{ color: on ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
@@ -85,7 +85,7 @@ export function AssistantOverlay({ children }: { children: ReactNode }) {
   if (!open) {
     return (
       <>{page}
-      <Pressable testID="assistant-open" accessibilityRole="button" accessibilityLabel="Ask Avelune" onPress={() => { show(); }} style={{ position: 'absolute', right: 14, bottom: 82 + insets.bottom, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark, opacity: 0.92 }}>
+      <Pressable hitSlop={6} testID="assistant-open" accessibilityRole="button" accessibilityLabel="Ask Avelune" onPress={() => { show(); }} style={{ position: 'absolute', right: 14, bottom: 82 + insets.bottom, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark, opacity: 0.92 }}>
         <Ionicons name="sparkles" size={22} color="#FFFFFF" />
       </Pressable></>
     );

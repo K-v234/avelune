@@ -55,7 +55,7 @@ export function CareCard() {
           <Bouncy label={last ? 'Finish routine' : 'Next step'} onPress={() => { if (last) setRoutine(null); else setIndex(index + 1); }} style={{ backgroundColor: colors.plumDark, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 40 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{last ? 'Finish' : 'Next'}</Text>
           </Bouncy>
-          <Pressable accessibilityRole="button" onPress={() => keep({ ...saved, favorites: saved.favorites.includes(routine.id) ? saved.favorites.filter(id => id !== routine.id) : [...saved.favorites, routine.id] })} style={{ minHeight: 48, justifyContent: 'center' }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => keep({ ...saved, favorites: saved.favorites.includes(routine.id) ? saved.favorites.filter(id => id !== routine.id) : [...saved.favorites, routine.id] })} style={{ minHeight: 48, justifyContent: 'center' }}>
             <Text style={{ color: colors.blush }}>{saved.favorites.includes(routine.id) ? '★ Favorite' : '☆ Add to favorites'}</Text>
           </Pressable>
           <TextInput value={saved.notes[routine.id] ?? ''} onChangeText={text => keep({ ...saved, notes: { ...saved.notes, [routine.id]: text } })} maxLength={300} multiline accessibilityLabel="Your note for this routine" placeholder="What helps you? (optional)" placeholderTextColor={colors.muted} style={{ alignSelf: 'stretch', color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 }} />

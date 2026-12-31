@@ -36,7 +36,7 @@ export function ReminderTimesCard({ reminders, onSaved, onQuietChanged }: {
   });
   const input = { borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.background };
   const button = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{label}</Text></Pressable>
+    <Pressable hitSlop={6} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{label}</Text></Pressable>
   );
 
   return (

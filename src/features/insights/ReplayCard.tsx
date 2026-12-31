@@ -42,7 +42,7 @@ export function ReplayCard({ cycles, periodDays, symptoms, checkins, wellness, t
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {sorted.slice(0, 12).map(item => (
-              <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === cycle.id }} onPress={() => setChosen(item.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: item.id === cycle.id ? colors.plumDark : colors.lilac }}>
+              <Pressable hitSlop={6} key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === cycle.id }} onPress={() => setChosen(item.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: item.id === cycle.id ? colors.plumDark : colors.lilac }}>
                 <Text style={{ color: item.id === cycle.id ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{formatDate(item.start_date)}</Text>
               </Pressable>
             ))}

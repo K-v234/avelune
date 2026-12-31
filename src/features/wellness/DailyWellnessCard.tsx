@@ -90,7 +90,7 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
       <Text style={{ color: colors.ink, fontWeight: '600' }}>How are you feeling?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {moodOptions.map(option => (
-          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: mood === option.value }} onPress={() => setMood(current => current === option.value ? null : option.value)} style={{ paddingVertical: 9, paddingHorizontal: 10, borderRadius: 18, backgroundColor: mood === option.value ? colors.plumDark : colors.lilac }}>
+          <Pressable hitSlop={6} key={option.value} accessibilityRole="button" accessibilityState={{ selected: mood === option.value }} onPress={() => setMood(current => current === option.value ? null : option.value)} style={{ paddingVertical: 9, paddingHorizontal: 10, borderRadius: 18, backgroundColor: mood === option.value ? colors.plumDark : colors.lilac }}>
             <Text style={{ color: mood === option.value ? 'white' : colors.plum, fontSize: 12, fontWeight: '600' }}>{option.label}</Text>
           </Pressable>
         ))}
@@ -108,7 +108,7 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {water} ml</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[150, 250, 500].map(amount => <Pressable key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{amount} ml</Text></Pressable>)}
+          {[150, 250, 500].map(amount => <Pressable accessibilityRole="button" hitSlop={6} key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{amount} ml</Text></Pressable>)}
         </View>
         <TextInput value={water} onChangeText={setWater} keyboardType="number-pad" placeholder="Total millilitres" style={fieldStyle}/>
       </View>
@@ -124,7 +124,7 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
       </View>
       <Text style={{ color: colors.ink, fontWeight: '600' }}>A note (optional)</Text>
       <TextInput value={note} onChangeText={setNote} multiline maxLength={500} placeholder="Anything you'd like to remember…" style={[fieldStyle, { minHeight: 76, textAlignVertical: 'top' }]}/>
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 13, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 13, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: 'white', fontWeight: '700' }}>{busy ? 'Saving…' : 'Save daily check-in'}</Text>
       </Pressable>
       <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>Wellness logs are personal observations, not medical measurements or recommendations.</Text>

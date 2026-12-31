@@ -45,25 +45,25 @@ export function JournalCard({ date }: { date: string }) {
       <Text style={{ color: colors.muted, fontSize: 12 }}>{editing ? `Editing ${formatDate(editing.date)}` : `New entry for ${formatDate(date)}`}. Never added to doctor summaries.</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {MOODS.map(([value, emoji]) => (
-          <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Journal mood ${value}`} accessibilityState={{ selected: mood === value }} onPress={() => setMood(mood === value ? null : value)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mood === value ? colors.plumDark : colors.lilac }}>
+          <Pressable hitSlop={6} key={value} accessibilityRole="button" accessibilityLabel={`Journal mood ${value}`} accessibilityState={{ selected: mood === value }} onPress={() => setMood(mood === value ? null : value)} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mood === value ? colors.plumDark : colors.lilac }}>
             <Text style={{ fontSize: 22 }}>{emoji}</Text>
           </Pressable>
         ))}
       </View>
       <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} accessibilityLabel="Journal text" placeholder="What is on your mind?" placeholderTextColor={colors.muted} style={[input, { minHeight: 130, textAlignVertical: 'top' }]} />
       <TextInput value={tags} onChangeText={setTags} accessibilityLabel="Journal tags" placeholder="Tags, separated by commas" placeholderTextColor={colors.muted} style={input} />
-      <Pressable accessibilityRole="button" onPress={save} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}>
+      <Pressable hitSlop={6} accessibilityRole="button" onPress={save} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{editing ? 'Update entry' : 'Save entry'}</Text>
       </Pressable>
-      {editing ? <Pressable accessibilityRole="button" onPress={clear} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: colors.muted }}>Cancel editing</Text></Pressable> : null}
+      {editing ? <Pressable hitSlop={6} accessibilityRole="button" onPress={clear} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: colors.muted }}>Cancel editing</Text></Pressable> : null}
       {entries.length ? <TextInput value={search} onChangeText={setSearch} accessibilityLabel="Search journal" placeholder="Search entries and tags" placeholderTextColor={colors.muted} style={input} /> : null}
       {shown.map(entry => (
         <View key={entry.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 4 }}>
           <Text style={{ color: colors.plum, fontSize: 12 }}>{formatDate(entry.date)}{entry.mood ? ` · ${MOODS.find(([value]) => value === entry.mood)?.[1]}` : ''}{entry.tags ? ` · ${entry.tags}` : ''}</Text>
           <Text style={{ color: colors.inkSoft, lineHeight: 21 }}>{entry.body}</Text>
           <View style={{ flexDirection: 'row', gap: 24 }}>
-            <Pressable accessibilityRole="button" onPress={() => { setEditing(entry); setBody(entry.body); setTags(entry.tags); setMood(entry.mood); }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum }}>Edit</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => remove(entry)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.blush }}>Delete</Text></Pressable>
+            <Pressable hitSlop={6} accessibilityRole="button" onPress={() => { setEditing(entry); setBody(entry.body); setTags(entry.tags); setMood(entry.mood); }} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum }}>Edit</Text></Pressable>
+            <Pressable hitSlop={6} accessibilityRole="button" onPress={() => remove(entry)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.blush }}>Delete</Text></Pressable>
           </View>
         </View>
       ))}

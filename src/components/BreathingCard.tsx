@@ -29,7 +29,7 @@ export function BreathingCard() {
         <Animated.View style={{ position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: colors.plumDark, opacity: 0.55, transform: [{ scale }] }} />
         <Text style={{ color: colors.ink, fontWeight: '700' }}>{running ? (inhale ? 'Breathe in' : 'Breathe out') : 'Ready'}</Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => setRunning(value => !value)} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 28 }}>
+      <Pressable hitSlop={6} accessibilityRole="button" onPress={() => setRunning(value => !value)} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 28 }}>
         <Text style={{ color: colors.plum, fontWeight: '700' }}>{running ? 'Stop' : 'Start'}</Text>
       </Pressable>
     </Card>

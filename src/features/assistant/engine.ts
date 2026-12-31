@@ -94,3 +94,5 @@ export function answer(question: string, records: Records, allowed: Scope[], tod
   }
   return say('I can explain your cycle estimate and phases, look up what you recorded, and help you find settings. I am a set of rules on this phone, not a chatbot, so try one of the suggestions.');
 }
+
+export const keepable = <T extends { private?: boolean }>(turns: T[]) => turns.filter(turn => !turn.private);

@@ -83,7 +83,7 @@ export default function TrackScreen() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {([['Period', '🩸', 'period'], ['Mood', '🙂', 'feel'], ['Symptoms', '🔥', 'body'], ['Water', '💧', 'body'], ['Sleep', '🌙', 'body'], ['Activity', '🚶', 'body'], ['Meals', '🍲', 'body'], ['Journal', '📔', 'journal']] as const).map(([label, emoji, section]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Log ${label}`} onPress={() => setJump({ section, at: String(Date.now()) })} style={{ flexGrow: 1, flexBasis: '22%', minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: colors.lilac }}>
+            <Pressable hitSlop={6} key={label} accessibilityRole="button" accessibilityLabel={`Log ${label}`} onPress={() => setJump({ section, at: String(Date.now()) })} style={{ flexGrow: 1, flexBasis: '22%', minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: colors.lilac }}>
               <Text style={{ fontSize: 22 }}>{emoji}</Text>
               <Text style={{ color: colors.ink, fontSize: 11 }}>{label}</Text>
             </Pressable>
@@ -96,7 +96,7 @@ export default function TrackScreen() {
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Flow level for the selected date</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {flowOptions.map(option => (
-              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ flexGrow: 1, alignItems: 'center', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10, backgroundColor: flow === option.value ? colors.plumDark : colors.lilac }}>
+              <Pressable hitSlop={6} key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ flexGrow: 1, alignItems: 'center', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10, backgroundColor: flow === option.value ? colors.plumDark : colors.lilac }}>
                 <Text style={{ color: flow === option.value ? 'white' : colors.ink, fontWeight: '600', fontSize: 12, textAlign: 'center' }}>{'💧'.repeat(flowOptions.indexOf(option) + 1)}{'\n'}{option.label}</Text>
               </Pressable>
             ))}
@@ -108,11 +108,11 @@ export default function TrackScreen() {
           <Text style={{ color: colors.ink, fontSize: 21, fontWeight: '700' }}>{active ? 'Period in progress' : 'No active period'}</Text>
           <Text style={{ color: colors.inkSoft, fontSize: 13 }}>{active ? `Started ${active.start_date}` : 'When your period begins, start a new record here.'}</Text>
           {!active ? (
-            <Pressable disabled={busy} onPress={() => run(async () => { await startPeriod(db, selectedDate, flow); }, 'Your period has been started.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={() => run(async () => { await startPeriod(db, selectedDate, flow); }, 'Your period has been started.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>Start period on selected date</Text>
             </Pressable>
           ) : (
-            <Pressable disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, selectedDate); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, selectedDate); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>End period on selected date</Text>
             </Pressable>
           )}
@@ -122,7 +122,7 @@ export default function TrackScreen() {
           <Card style={{ gap: 12 }}>
             <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Edit a flow entry</Text>
             <Text style={{ color: colors.muted, fontSize: 12 }}>Choose a logged day below to correct its flow. You can also add a missing day within the selected period.</Text>
-            <Pressable disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, selectedCycle.id, selectedDate, flow); }, 'The flow entry has been saved.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={() => run(async () => { await logPeriodDay(db, selectedCycle.id, selectedDate, flow); }, 'The flow entry has been saved.')} style={{ borderColor: colors.plum, borderWidth: 1, padding: 13, borderRadius: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: colors.plum, fontWeight: '700' }}>Save flow for {selectedDate}</Text>
             </Pressable>
           </Card>
@@ -135,14 +135,14 @@ export default function TrackScreen() {
             const chosen = selectedCycle?.id === cycle.id;
             return (
               <View key={cycle.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 10, gap: 8 }}>
-                <Pressable accessibilityRole="button" accessibilityState={{ selected: chosen }} onPress={() => { setSelectedCycleId(cycle.id); setSelectedDate(cycle.start_date); const firstDay = days[0]; if (firstDay) setFlow(firstDay.flow); }} style={{ gap: 4 }}>
+                <Pressable hitSlop={6} accessibilityRole="button" accessibilityState={{ selected: chosen }} onPress={() => { setSelectedCycleId(cycle.id); setSelectedDate(cycle.start_date); const firstDay = days[0]; if (firstDay) setFlow(firstDay.flow); }} style={{ gap: 4 }}>
                   <Text style={{ color: colors.ink, fontWeight: '700' }}>{cycle.start_date}{chosen ? ' · Selected' : ''}</Text>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>{cycle.end_date ? `Ended ${cycle.end_date}` : 'In progress'} · {days.length} logged day(s)</Text>
                 </Pressable>
                 {days.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
                     {days.map(day => (
-                      <Pressable key={day.id} accessibilityRole="button" accessibilityLabel={day.date + ', ' + day.flow + ' flow'} onPress={() => chooseDay(day)} style={{ borderRadius: 10, paddingVertical: 7, paddingHorizontal: 9, backgroundColor: selectedDate === day.date && selectedCycle?.id === cycle.id ? colors.plumDark : colors.lilac }}>
+                      <Pressable hitSlop={6} key={day.id} accessibilityRole="button" accessibilityLabel={day.date + ', ' + day.flow + ' flow'} onPress={() => chooseDay(day)} style={{ borderRadius: 10, paddingVertical: 7, paddingHorizontal: 9, backgroundColor: selectedDate === day.date && selectedCycle?.id === cycle.id ? colors.plumDark : colors.lilac }}>
                         <Text style={{ color: selectedDate === day.date && selectedCycle?.id === cycle.id ? 'white' : colors.plum, fontSize: 11, fontWeight: '600' }}>{day.date.slice(5)} · {day.flow}</Text>
                       </Pressable>
                     ))}

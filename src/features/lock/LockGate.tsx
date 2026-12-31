@@ -52,7 +52,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       {locked !== false ? (
         <View style={{ position: 'absolute', inset: 0, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
           <Text style={{ color: colors.ink, fontSize: 26, fontWeight: '700' }}>Avelune is locked</Text>
-          <Pressable accessibilityRole="button" onPress={() => { unlock().catch(() => undefined); }} style={{ backgroundColor: colors.plumDark, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 34 }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => { unlock().catch(() => undefined); }} style={{ backgroundColor: colors.plumDark, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 34 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Unlock</Text>
           </Pressable>
         </View>

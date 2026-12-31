@@ -77,7 +77,7 @@ export function ProtectionCard() {
     <Card style={{ gap: 16 }}>
       {row('App lock', 'Ask for fingerprint or screen lock to open Avelune.', lock, toggleLock, 'app-lock')}
       {row('Period heads-up', 'A discreet notification two days before the estimate.', alert, toggleAlert, 'period-alert')}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={shareReport} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 14, padding: 13, alignItems: 'center' }}>
+      <Pressable hitSlop={6} accessibilityRole="button" disabled={busy} onPress={shareReport} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 14, padding: 13, alignItems: 'center' }}>
         <Text style={{ color: colors.plum, fontWeight: '700' }}>Share summary with a doctor</Text>
       </Pressable>
       <Text style={{ color: colors.muted, fontSize: 11 }}>The shared summary is plain, unencrypted text. Send it only to people you trust.</Text>

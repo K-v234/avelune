@@ -24,7 +24,7 @@ export function Bouncy({ children, onPress, label, disabled, style }: { children
   const spring = (toValue: number) => { if (!reduced) Animated.spring(scale, { toValue, useNativeDriver: true, speed: 30, bounciness: 9 }).start(); };
   return (
     <Animated.View style={[style, { transform: [{ scale }] }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} onPressIn={() => spring(0.9)} onPressOut={() => spring(1)} style={{ alignItems: 'center' }}>
+      <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} onPressIn={() => spring(0.9)} onPressOut={() => spring(1)} style={{ alignItems: 'center' }}>
         {children}
       </Pressable>
     </Animated.View>

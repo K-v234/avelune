@@ -6,7 +6,7 @@ import { ACTIONS, DEFAULT_LAYOUT, METRICS, moveSection, SECTIONS, toggle, type A
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
+    <Pressable hitSlop={6} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
       <Text style={{ color: selected ? '#FFFFFF' : colors.ink, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
@@ -15,13 +15,13 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 export function CustomiseCard({ layout, onChange }: { layout: TodayLayout; onChange: (next: TodayLayout) => void }) {
   const [open, setOpen] = useState(false);
   const move = (label: string, text: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.plum, fontSize: 20 }}>{text}</Text>
     </Pressable>
   );
   return (
     <Card style={{ gap: 12 }}>
-      <Pressable testID="customise-today" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable hitSlop={6} testID="customise-today" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: colors.plum, fontWeight: '700' }}>{open ? 'Done customising' : 'Customise Today'}</Text>
       </Pressable>
       {open ? (
@@ -42,7 +42,7 @@ export function CustomiseCard({ layout, onChange }: { layout: TodayLayout; onCha
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {(Object.keys(ACTIONS) as ActionId[]).map(id => <Chip key={id} label={ACTIONS[id]} selected={layout.actions.includes(id)} onPress={() => onChange({ ...layout, actions: toggle(layout.actions, id) })} />)}
           </View>
-          <Pressable accessibilityRole="button" onPress={() => onChange(DEFAULT_LAYOUT)} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => onChange(DEFAULT_LAYOUT)} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
             <Text style={{ color: colors.blush, fontWeight: '700' }}>Restore default layout</Text>
           </Pressable>
         </>

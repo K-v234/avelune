@@ -239,7 +239,7 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your profile</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Change the name shown on your home screen. This stays on this device.</Text>
           <TextInput value={displayName} onChangeText={setDisplayName} maxLength={60} placeholder="Your name (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
-          <Pressable disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
         </Card>
         <NotesEditorCard />
           </>) },
@@ -289,10 +289,10 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Create a password-protected SQLCipher backup that you can save outside this phone. Restore it on this or another Avelune install. Use a passphrase of 12–128 characters and keep it separate from the backup file.</Text>
           <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup / restore passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
           <TextInput value={backupPassphraseConfirm} onChangeText={setBackupPassphraseConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Confirm backup passphrase" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
-          <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
-          <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
           <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
-          <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Privacy by design</Text>
@@ -302,7 +302,7 @@ export default function ProfileScreen() {
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Delete personal data</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your encrypted database remains ready for a fresh start. App-private backup copies are also deleted; copies saved elsewhere are not affected.</Text>
-          <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: colors.blush, borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: colors.blush, fontWeight: '700' }}>Delete all my data</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} onPress={confirmDelete} style={{ borderWidth: 1, borderColor: colors.blush, borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: colors.blush, fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
         <AboutCard />
           </>) },
