@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 7;
+export const DATABASE_SCHEMA_VERSION = 8;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -59,6 +59,8 @@ export const INITIAL_SCHEMA = `
     note TEXT CHECK (note IS NULL OR length(note) <= 500),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    location TEXT CHECK (location IS NULL OR length(location) <= 40),
+    duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440),
     UNIQUE(date, symptom)
   );
   CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
@@ -96,7 +98,17 @@ export const INITIAL_SCHEMA = `
     UNIQUE(date, slot)
   );
   CREATE INDEX IF NOT EXISTS idx_mood_checkins_date_slot ON mood_checkins(date, slot);
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
+  CREATE TABLE IF NOT EXISTS journal_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 4000),
+    mood TEXT CHECK (mood IS NULL OR mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+    tags TEXT NOT NULL DEFAULT '' CHECK (length(tags) <= 200),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries(date, id);
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '8')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -214,5 +226,21 @@ export const MIGRATIONS: Record<number, string> = {
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '7')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
-
+  7: `
+    CREATE TABLE IF NOT EXISTS journal_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 4000),
+      mood TEXT CHECK (mood IS NULL OR mood IN ('great', 'good', 'okay', 'low', 'difficult')),
+      tags TEXT NOT NULL DEFAULT '' CHECK (length(tags) <= 200),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries(date, id);
+    ALTER TABLE symptom_entries ADD COLUMN location TEXT CHECK (location IS NULL OR length(location) <= 40);
+    ALTER TABLE symptom_entries ADD COLUMN duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '8')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
 };
+

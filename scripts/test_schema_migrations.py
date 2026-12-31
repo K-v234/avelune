@@ -61,7 +61,7 @@ class SchemaMigrationTests(unittest.TestCase):
         db = self.connect()
         db.executescript(INITIAL_SCHEMA)
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        expected = {"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins"}
+        expected = {"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins", "journal_entries"}
         self.assertTrue(expected.issubset(tables))
         self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
@@ -87,6 +87,15 @@ class SchemaMigrationTests(unittest.TestCase):
                     self.assertEqual(db.execute("SELECT COUNT(*) FROM mood_checkins").fetchone()[0], 1)
                 self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_upgraded_and_fresh_databases_have_the_same_columns(self):
+        fresh = self.connect()
+        fresh.executescript(INITIAL_SCHEMA)
+        upgraded = self.upgrade(self.build_version(7), 7)
+        for table in ("symptom_entries", "journal_entries"):
+            names = lambda db: [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
+            self.assertEqual(names(upgraded), names(fresh))
+        self.assertEqual(upgraded.execute("SELECT severity, location FROM symptom_entries").fetchone(), (3, None))
 
     def test_new_table_constraints(self):
         db = self.connect()

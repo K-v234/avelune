@@ -18,7 +18,7 @@ describe('symptom repository', () => {
 
   it('upserts a symptom for a date, avoiding duplicate daily rows', async () => {
     await saveSymptom(db, { date: '2026-01-02', symptom: 'cramps', severity: 4, note: 'After lunch' });
-    expect(db.runAsync).toHaveBeenCalledWith(expect.stringContaining('ON CONFLICT(date, symptom)'), '2026-01-02', 'cramps', 4, 'After lunch', expect.any(String), expect.any(String));
+    expect(db.runAsync).toHaveBeenCalledWith(expect.stringContaining('ON CONFLICT(date, symptom)'), '2026-01-02', 'cramps', 4, 'After lunch', expect.any(String), expect.any(String), null, null);
   });
 
   it('rejects future dates and invalid severity', async () => {

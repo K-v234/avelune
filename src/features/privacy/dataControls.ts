@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { withSerializedTransaction } from '@/database/transactions';
 
 const PERSONAL_DATA_TABLES = [
-  'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness',
+  'journal_entries', 'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness',
   'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings',
 ] as const;
 

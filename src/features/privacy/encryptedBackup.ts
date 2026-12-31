@@ -19,19 +19,28 @@ const TABLE_COLUMNS = {
   period_days: ['id', 'cycle_id', 'date', 'flow', 'created_at'],
   daily_wellness: ['date', 'mood', 'energy', 'stress', 'water_ml', 'sleep_minutes', 'activity_minutes', 'note', 'created_at', 'updated_at'],
   meal_entries: ['id', 'date', 'meal_type', 'description', 'created_at', 'updated_at'],
-  symptom_entries: ['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at'],
+  symptom_entries: ['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at', 'location', 'duration_minutes'],
   doctor_visit_notes: ['id', 'visit_date', 'clinician', 'reason', 'questions', 'notes', 'follow_up_date', 'created_at', 'updated_at'],
   knowledge_entries: ['id', 'category', 'title', 'content', 'created_at', 'updated_at'],
   mood_checkins: ['id', 'date', 'slot', 'mood', 'energy', 'stress', 'note', 'created_at', 'updated_at'],
+  journal_entries: ['id', 'date', 'body', 'mood', 'tags', 'created_at', 'updated_at'],
 } as const;
 
 type BackupTable = keyof typeof TABLE_COLUMNS;
 const RESTORE_ORDER: BackupTable[] = [
-  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins',
+  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins', 'journal_entries',
 ];
 const DELETE_ORDER: BackupTable[] = [
-  'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
+  'journal_entries', 'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
 ];
+
+/** Version 7 backups are still accepted: the newer table and columns start empty. */
+const OLDEST_RESTORABLE_VERSION = 7;
+export function columnsForVersion(version: number): Partial<Record<BackupTable, readonly string[]>> {
+  if (version >= 8) return TABLE_COLUMNS;
+  const { journal_entries: _journal, symptom_entries, ...rest } = TABLE_COLUMNS;
+  return { ...rest, symptom_entries: symptom_entries.slice(0, 7) };
+}
 
 let operationInProgress = false;
 
@@ -92,9 +101,10 @@ async function assertSQLCipher(db: SQLiteDatabase): Promise<void> {
   }
 }
 
-async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promise<void> {
+async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promise<number> {
   const version = await db.getFirstAsync<{ user_version: number }>(`PRAGMA ${alias}.user_version`);
-  if (version?.user_version !== DATABASE_SCHEMA_VERSION) {
+  const backupVersion = version?.user_version ?? 0;
+  if (backupVersion < OLDEST_RESTORABLE_VERSION || backupVersion > DATABASE_SCHEMA_VERSION) {
     throw new Error(`This backup uses database version ${version?.user_version ?? 0}. Avelune expects version ${DATABASE_SCHEMA_VERSION}; update or create a compatible backup first.`);
   }
 
@@ -102,7 +112,7 @@ async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promis
     `SELECT value FROM ${alias}.app_meta WHERE key = ?`,
     'schema_version',
   );
-  if (metadata?.value !== String(DATABASE_SCHEMA_VERSION)) {
+  if (metadata?.value !== String(backupVersion)) {
     throw new Error('The selected file is not a complete Avelune backup.');
   }
 
@@ -114,19 +124,21 @@ async function validateAttachedBackup(db: SQLiteDatabase, alias: string): Promis
   const actualTables = await db.getAllAsync<{ name: string }>(
     `SELECT name FROM ${alias}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
   );
-  const expectedNames = Object.keys(TABLE_COLUMNS).sort();
+  const columnsByTable = columnsForVersion(backupVersion);
+  const expectedNames = Object.keys(columnsByTable).sort();
   const actualNames = actualTables.map(row => row.name).sort();
   if (actualNames.length !== expectedNames.length || actualNames.some((name, index) => name !== expectedNames[index])) {
     throw new Error('The selected database does not have Avelune’s expected table structure.');
   }
 
-  for (const table of Object.keys(TABLE_COLUMNS) as BackupTable[]) {
+  for (const table of Object.keys(columnsByTable) as BackupTable[]) {
     const columns = await db.getAllAsync<{ name: string }>(`PRAGMA ${alias}.table_info("${table}")`);
-    const expected = TABLE_COLUMNS[table];
+    const expected = columnsByTable[table]!;
     if (columns.length !== expected.length || columns.some((column, index) => column.name !== expected[index])) {
       throw new Error(`The backup has an incompatible ${table} table. Your current data has not been changed.`);
     }
   }
+  return backupVersion;
 }
 
 async function attachBackup(db: SQLiteDatabase, path: string, passphrase: string, alias: string): Promise<void> {
@@ -225,7 +237,7 @@ export async function restoreEncryptedBackup(
 
         await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
         attached = true;
-        await validateAttachedBackup(db, RESTORE_ALIAS);
+        const columnsByTable = columnsForVersion(await validateAttachedBackup(db, RESTORE_ALIAS));
 
         // Keep restore on the already-keyed connection and block every app-owned write until detach.
         await db.withTransactionAsync(async () => {
@@ -234,8 +246,12 @@ export async function restoreEncryptedBackup(
             await db.execAsync(`DELETE FROM main."${table}";`);
           }
           for (const table of RESTORE_ORDER) {
-            await db.execAsync(`INSERT INTO main."${table}" SELECT * FROM ${RESTORE_ALIAS}."${table}";`);
+            const columns = columnsByTable[table];
+            if (!columns) continue;
+            const list = columns.map(column => `"${column}"`).join(', ');
+            await db.execAsync(`INSERT INTO main."${table}" (${list}) SELECT ${list} FROM ${RESTORE_ALIAS}."${table}";`);
           }
+          await db.runAsync("UPDATE main.app_meta SET value = ? WHERE key = 'schema_version'", String(DATABASE_SCHEMA_VERSION));
           const restoredVersion = await db.getFirstAsync<{ value: string }>(
             "SELECT value FROM main.app_meta WHERE key = 'schema_version'",
           );
@@ -324,6 +340,10 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
     await scratch.runAsync(
       'INSERT INTO daily_wellness (date, mood, energy, stress, water_ml, sleep_minutes, activity_minutes, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       '2026-01-02', 'good', 4, 2, 750, 480, 25, 'Self-test entry', now, now,
+    );
+    await scratch.runAsync(
+      'INSERT INTO journal_entries (date, body, mood, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      '2026-01-02', 'Self-test journal', 'good', 'test', now, now,
     );
     await scratch.runAsync(
       'INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
