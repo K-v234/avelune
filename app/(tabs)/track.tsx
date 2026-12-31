@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
@@ -23,6 +23,7 @@ const flowOptions: { value: FlowLevel; label: string }[] = [
 
 export default function TrackScreen() {
   const db = useSQLiteContext();
+  const params = useLocalSearchParams<{ section?: string; at?: string }>();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [periodDays, setPeriodDays] = useState<Record<number, PeriodDayRecord[]>>({});
   const [flow, setFlow] = useState<FlowLevel>('medium');
@@ -73,7 +74,7 @@ export default function TrackScreen() {
           <DateField label="Date to record" value={selectedDate} onChange={setSelectedDate} />
         </Card>
 
-        <Segments sections={[
+        <Segments request={params.section} requestKey={params.at} sections={[
           { id: 'period', label: 'Period', content: (<>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Flow level for the selected date</Text>

@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, headingFont } from '@/constants/theme';
@@ -22,8 +22,10 @@ export function ScreenHeader({ icon, eyebrow, title, subtitle }: { icon: Icon; e
 }
 
 /** Pill switcher. Hidden panes stay mounted so half-typed entries are not lost. */
-export function Segments({ sections }: { sections: { id: string; label: string; content: ReactNode }[] }) {
+export function Segments({ sections, request, requestKey }: { sections: { id: string; label: string; content: ReactNode }[]; request?: string; requestKey?: string }) {
   const [active, setActive] = useState(sections[0].id);
+  // A quick action elsewhere can ask for a particular pane.
+  useEffect(() => { if (request && sections.some(section => section.id === request)) setActive(request); }, [request, requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: 'row', padding: 5, gap: 4, borderRadius: 30, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
