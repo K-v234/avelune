@@ -4,6 +4,9 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
+import { ScreenHeader } from '@/components/Screen';
+import { FadeIn } from '@/components/Motion';
 import { formatDate } from '@/components/DateField';
 import { cycleIntervals } from '@/features/cycle/prediction';
 import { topPeriodSymptoms } from '@/features/symptoms/periodSymptoms';
@@ -121,25 +124,41 @@ export default function InsightsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
-        <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR PATTERNS</Text>
-        <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>My Body, My Patterns</Text>
-        <Text style={{ color: colors.muted, lineHeight: 21 }}>A private summary of what you choose to record. These observations describe your entries; they do not establish cause or diagnose a condition.</Text>
+        <Glow />
+        <ScreenHeader icon="sparkles" eyebrow="YOUR PATTERNS" title="My Body, My Patterns" subtitle="Drawn only from what you record. These are observations, not a diagnosis." />
         {loading ? <Card><Text style={{ color: colors.muted }}>Loading your history…</Text></Card> : (
           <>
-            <Card style={{ backgroundColor: colors.lilac, gap: 7 }}>
-              <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>RECORDED HISTORY · LAST 30 DAYS</Text>
-              <Text style={{ color: colors.ink, fontSize: 27, fontWeight: '700' }}>{patterns.entries} recorded day(s)</Text>
-              <Text style={{ color: colors.inkSoft, fontSize: 13 }}>{checkins.length} time-slot check-ins in saved history · {meals.length} recent meal entries.</Text>
-            </Card>
+            <FadeIn delay={100}>
+              <Card style={{ backgroundColor: colors.lilac, gap: 12, borderColor: colors.plum }}>
+                <Text style={{ color: colors.blush, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>LAST 30 DAYS</Text>
+                <View style={{ flexDirection: 'row' }}>
+                  {[
+                    { value: patterns.entries, label: 'recorded days' },
+                    { value: checkins.length, label: 'check-ins' },
+                    { value: meals.length, label: 'recent meals' },
+                  ].map(stat => (
+                    <View key={stat.label} style={{ flex: 1, alignItems: 'center' }}>
+                      <Text style={{ color: colors.ink, fontSize: 36, fontWeight: '800' }}>{stat.value}</Text>
+                      <Text style={{ color: colors.inkSoft, fontSize: 11 }}>{stat.label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Card>
+            </FadeIn>
 
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle lengths</Text>
-              {intervals.length ? intervals.map(item => (
-                <View key={item.start} accessible accessibilityLabel={`Cycle from ${item.start}: ${item.days} days`} style={{ gap: 4 }}>
-                  <Text style={{ color: colors.muted, fontSize: 11 }}>{formatDate(item.start)} · {item.days} days</Text>
-                  <View style={{ height: 8, borderRadius: 4, width: `${item.days / 60 * 100}%`, backgroundColor: colors.plum }} />
+              {intervals.length ? (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 150 }}>
+                  {intervals.map(item => (
+                    <View key={item.start} accessible accessibilityLabel={`Cycle from ${formatDate(item.start)}: ${item.days} days`} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+                      <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700' }}>{item.days}</Text>
+                      <View style={{ width: '70%', maxWidth: 34, height: item.days * 1.7, borderRadius: 10, backgroundColor: colors.plum }} />
+                      <Text style={{ color: colors.muted, fontSize: 10 }}>{item.start.slice(5)}</Text>
+                    </View>
+                  ))}
                 </View>
-              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Log two periods to see how your cycle length changes.</Text>}
+              ) : <Text style={{ color: colors.muted, fontSize: 13 }}>Log two periods to see how your cycle length changes.</Text>}
             </Card>
 
             <Card style={{ gap: 9 }}>

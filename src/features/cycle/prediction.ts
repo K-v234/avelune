@@ -17,6 +17,11 @@ export interface Forecast {
   fertileStart: string;
   fertileEnd: string;
   phase: Phase;
+  confidence: 'low' | 'medium' | 'high';
+  /** Average days between past estimates and the real start, replayed from her own history. */
+  typicalError: number | null;
+  /** Unusually long or short cycles left out of the estimate. */
+  skipped: number;
   upcoming: { start: string; end: string; fertileStart: string; fertileEnd: string; ovulation: string }[];
 }
 
@@ -24,6 +29,26 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return Math.round(sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+/** Drops one-off cycles far from her usual length, such as a missed log or an ill month. */
+function usual(values: number[]): number[] {
+  if (values.length < 4) return values;
+  const middle = median(values);
+  const kept = values.filter(value => Math.abs(value - middle) <= 7);
+  return kept.length >= 3 ? kept : values;
+}
+
+/** Recent cycles count more than older ones. */
+function estimateLength(values: number[]): number {
+  if (!values.length) return 28;
+  const kept = usual(values.slice(-6));
+  return median(kept.flatMap((value, index) => Array<number>(index >= kept.length - 3 ? 2 : 1).fill(value)));
+}
+
+function backtest(values: number[]): number | null {
+  const errors = values.slice(2).map((actual, index) => Math.abs(actual - estimateLength(values.slice(0, index + 2))));
+  return errors.length ? Math.round(errors.slice(-6).reduce((a, b) => a + b, 0) / Math.min(errors.length, 6) * 10) / 10 : null;
 }
 
 export function cycleIntervals(cycles: CycleRecord[]): { start: string; days: number }[] {
@@ -38,9 +63,14 @@ export function buildForecast(cycles: CycleRecord[], today: string): Forecast | 
   const past = cycles.filter(cycle => cycle.start_date <= today).sort((a, b) => a.start_date.localeCompare(b.start_date));
   const last = past[past.length - 1];
   if (!last) return null;
-  const recent = cycleIntervals(past).slice(-6).map(item => item.days);
-  const cycleLength = recent.length ? median(recent) : 28;
+  const history = cycleIntervals(past).map(item => item.days);
+  const window = history.slice(-6);
+  const recent = usual(window);
+  const cycleLength = estimateLength(history);
   const spread = recent.length >= 2 ? Math.max(1, Math.ceil((Math.max(...recent) - Math.min(...recent)) / 2)) : 3;
+  const confidence = recent.length >= 4 && spread <= 2 ? 'high' as const : recent.length >= 2 && spread <= 4 ? 'medium' as const : 'low' as const;
+  const typicalError = backtest(history);
+  const skipped = window.length - recent.length;
   const lengths = past.filter(cycle => cycle.end_date).slice(-6)
     .map(cycle => daysBetween(cycle.start_date, cycle.end_date as string) + 1);
   const periodLength = lengths.length ? median(lengths) : 5;
@@ -66,7 +96,7 @@ export function buildForecast(cycles: CycleRecord[], today: string): Forecast | 
     const start = addDays(last.start_date, cycleLength * n);
     return { start, end: addDays(start, periodLength - 1), ...windowFor(start) };
   });
-  return { cycleDay, cycleLength, periodLength, basedOn: recent.length, spread, nextStart, daysUntilNext, lateDays, ...current, phase, upcoming };
+  return { cycleDay, cycleLength, periodLength, basedOn: recent.length, spread, confidence, typicalError, skipped, nextStart, daysUntilNext, lateDays, ...current, phase, upcoming };
 }
 
 export const PHASE_INFO: Record<Phase, { title: string; tips: string[] }> = {

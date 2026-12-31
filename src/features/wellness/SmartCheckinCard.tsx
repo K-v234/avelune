@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors } from '@/constants/theme';
 import type { Mood } from './wellnessRepository';
-import { CHECKIN_SLOTS, deleteMoodCheckin, listMoodCheckinsForDate, saveMoodCheckin, type CheckinSlot, type MoodCheckin } from './moodCheckinRepository';
+import { CHECKIN_SLOTS, currentSlot, deleteMoodCheckin, listMoodCheckinsForDate, saveMoodCheckin, type CheckinSlot, type MoodCheckin } from './moodCheckinRepository';
 
 const moods: { value: Mood; label: string }[] = [
   { value: 'great', label: '😊 Great' }, { value: 'good', label: '🙂 Good' },
@@ -21,7 +21,7 @@ function score(value: string): number | null {
 export function SmartCheckinCard({ date }: { date: string }) {
   const db = useSQLiteContext();
   const [rows, setRows] = useState<MoodCheckin[]>([]);
-  const [slot, setSlot] = useState<CheckinSlot>('morning');
+  const [slot, setSlot] = useState<CheckinSlot>(() => currentSlot(new Date().getHours()));
   const [mood, setMood] = useState<Mood | null>(null);
   const [energy, setEnergy] = useState('');
   const [stress, setStress] = useState('');

@@ -12,10 +12,10 @@ export default function TabLayout() {
   return (
     <LockGate>
     <Tabs screenOptions={({ route }) => ({
-      headerShown: false, tabBarActiveTintColor: colors.plum, tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { height: 66, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
+      headerShown: false, tabBarActiveTintColor: colors.blush, tabBarInactiveTintColor: colors.muted,
+      tabBarStyle: { height: 70, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
       tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      tabBarIcon: ({ color, size }) => <Ionicons name={icons[route.name] ?? 'ellipse-outline'} color={color} size={size} />,
+      tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name] ?? 'ellipse-outline'} color={color} size={size} />,
     })}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />

@@ -5,6 +5,8 @@ import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { Glow } from '@/components/Glow';
+import { ScreenHeader, Segments } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
 import { getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
@@ -13,6 +15,7 @@ import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifica
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
 import * as Sharing from 'expo-sharing';
 import { createEncryptedBackup, deleteLocalEncryptedBackups, deleteCachedPrivateFiles, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
+import { NotesEditorCard } from '@/features/notes/NotesEditorCard';
 import { ProtectionCard } from '@/features/lock/ProtectionCard';
 import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
 import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
@@ -219,30 +222,31 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: 16 }}>
-        <View style={{ gap: 5 }}>
-          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR SPACE</Text>
-          <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Profile & privacy</Text>
-          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>Avelune stays on this device. Choose gentle reminders that fit your day.</Text>
-        </View>
+        <Glow />
+        <ScreenHeader icon="heart" eyebrow="YOUR SPACE" title={displayName.trim() ? `${displayName.trim()}'s space` : 'Your space'} subtitle="Notes, reminders, records and privacy, all on this phone." />
+        <Segments sections={[
+          { id: 'me', label: 'For me', content: (<>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your profile</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Change the name shown on your home screen. This stays on this device.</Text>
           <TextInput value={displayName} onChangeText={setDisplayName} maxLength={60} placeholder="Your name (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
           <Pressable disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
         </Card>
-        <Card style={{ gap: 10 }}>
-          <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Encrypted backup & restore</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Create a password-protected SQLCipher backup that you can save outside this phone. Restore it on this or another Avelune install. Use a passphrase of 12–128 characters and keep it separate from the backup file.</Text>
-          <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup / restore passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
-          <TextInput value={backupPassphraseConfirm} onChangeText={setBackupPassphraseConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Confirm backup passphrase" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
-          <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
-          <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
-          <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
-          <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
+        <NotesEditorCard />
+          </>) },
+          { id: 'remind', label: 'Reminders', content: (<>
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
+          {reminderConfigRecovered ? <Text accessibilityRole="alert" style={{ color: colors.amber, fontSize: 12, lineHeight: 18 }}>A saved reminder preference could not be read. Defaults are shown and have not been saved over your original setting. Change a reminder to save a fresh configuration.</Text> : null}
+          {reminders.map((item, index) => (
+            <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label} · {item.enabled ? 'On' : 'Off'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
+              <Switch testID={`reminder-${item.id}`} accessibilityLabel={item.label + ' reminder'} accessibilityRole="switch" accessibilityState={{ checked: item.enabled, disabled: busyId !== null }} value={item.enabled} disabled={busyId !== null} onValueChange={value => toggleReminder(item.id, value)} trackColor={{ false: colors.line, true: colors.lilac }} thumbColor={item.enabled ? colors.plum : '#F7F4F8'} />
+            </View>
+          ))}
+          {permission === 'denied' ? <Text style={{ color: colors.muted, fontSize: 12 }}>Notification permission was not granted. You can enable it in Android app settings.</Text> : null}
         </Card>
-        <ProtectionCard />
-        <DoctorVisitCard />
-        <PersonalLibraryCard />
         <Card style={{ gap: 9 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
@@ -263,17 +267,22 @@ export default function ProfileScreen() {
           </View>
           <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '600' }}>{gentleMode ? 'Gentle delivery is on' : 'Standard delivery is selected'}</Text>
         </Card>
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Daily reminders</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>These are private, local notifications. Times use your device's local time zone.</Text>
-          {reminderConfigRecovered ? <Text accessibilityRole="alert" style={{ color: '#9A5B32', fontSize: 12, lineHeight: 18 }}>A saved reminder preference could not be read. Defaults are shown and have not been saved over your original setting. Change a reminder to save a fresh configuration.</Text> : null}
-          {reminders.map((item, index) => (
-            <View key={item.id} style={{ paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.ink, fontSize: 14, fontWeight: '600' }}>{item.label} · {item.enabled ? 'On' : 'Off'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{formatReminderTime(item.hour, item.minute)}</Text></View>
-              <Switch testID={`reminder-${item.id}`} accessibilityLabel={item.label + ' reminder'} accessibilityRole="switch" accessibilityState={{ checked: item.enabled, disabled: busyId !== null }} value={item.enabled} disabled={busyId !== null} onValueChange={value => toggleReminder(item.id, value)} trackColor={{ false: colors.line, true: colors.lilac }} thumbColor={item.enabled ? colors.plum : '#F7F4F8'} />
-            </View>
-          ))}
-          {permission === 'denied' ? <Text style={{ color: colors.muted, fontSize: 12 }}>Notification permission was not granted. You can enable it in Android app settings.</Text> : null}
+          </>) },
+          { id: 'records', label: 'Records', content: (<>
+        <DoctorVisitCard />
+        <PersonalLibraryCard />
+          </>) },
+          { id: 'privacy', label: 'Privacy', content: (<>
+        <ProtectionCard />
+        <Card style={{ gap: 10 }}>
+          <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Encrypted backup & restore</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Create a password-protected SQLCipher backup that you can save outside this phone. Restore it on this or another Avelune install. Use a passphrase of 12–128 characters and keep it separate from the backup file.</Text>
+          <TextInput value={backupPassphrase} onChangeText={setBackupPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Backup / restore passphrase (12+ characters)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <TextInput value={backupPassphraseConfirm} onChangeText={setBackupPassphraseConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Confirm backup passphrase" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
+          <Pressable disabled={backupBusy} onPress={createBackup} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 14, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{backupBusy ? 'Working…' : 'Create encrypted backup'}</Text></Pressable>
+          <Pressable disabled={backupBusy} onPress={restoreBackup} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Restore from .avlbackup file</Text></Pressable>
+          <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>The backup file is encrypted by SQLCipher. Your passphrase is never saved by Avelune. Losing it means the backup cannot be opened.</Text>
+          <Pressable disabled={backupSelfTestBusy || backupBusy} onPress={runBackupSelfTest} style={{ borderWidth: 1, borderColor: colors.plum, borderRadius: 12, padding: 12, alignItems: 'center', opacity: backupSelfTestBusy || backupBusy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontWeight: '700' }}>{backupSelfTestBusy ? 'Testing encrypted backup…' : 'Run encrypted backup self-test'}</Text></Pressable>
         </Card>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Privacy by design</Text>
@@ -283,8 +292,10 @@ export default function ProfileScreen() {
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Delete personal data</Text>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your encrypted database remains ready for a fresh start. App-private backup copies are also deleted; copies saved elsewhere are not affected.</Text>
-          <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: '#C96C78', borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: '#A44352', fontWeight: '700' }}>Delete all my data</Text></Pressable>
+          <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: colors.blush, borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: colors.blush, fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
+          </>) },
+        ]} />
       </ScrollView>
     </SafeAreaView>
   );

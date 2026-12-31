@@ -9,6 +9,9 @@ export const CHECKIN_SLOTS = [
   { value: 'evening', label: 'Evening', time: '6:00 PM' },
   { value: 'night', label: 'Night', time: '9:30 PM' },
 ] as const;
+export function currentSlot(hour: number): CheckinSlot {
+  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
+}
 const moods: Mood[] = ['great', 'good', 'okay', 'low', 'difficult'];
 export interface MoodCheckin { id: number; date: string; slot: CheckinSlot; mood: Mood; energy: number | null; stress: number | null; note: string | null; created_at: string; updated_at: string; }
 function validateScore(value: number | null | undefined, field: string): void {
