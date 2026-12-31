@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { formatDate } from '@/components/DateField';
 import { colors, radius } from '@/constants/theme';

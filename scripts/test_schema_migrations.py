@@ -95,7 +95,7 @@ class SchemaMigrationTests(unittest.TestCase):
         for table in ("symptom_entries", "journal_entries", "mood_checkins", "meal_entries", "sleep_logs", "activity_logs", "water_logs"):
             names = lambda db: [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
             self.assertEqual(names(upgraded), names(fresh))
-        self.assertEqual(upgraded.execute("SELECT severity, location FROM symptom_entries").fetchone(), (3, None))
+        self.assertEqual(upgraded.execute("SELECT severity, location FROM symptom_entries").fetchone(), (6, None))
 
     def test_new_table_constraints(self):
         db = self.connect()
@@ -104,7 +104,7 @@ class SchemaMigrationTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'cramps', 2, 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):
-            db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'other', 8, 't', 't')")
+            db.execute("INSERT INTO symptom_entries (date, symptom, severity, created_at, updated_at) VALUES ('2026-02-01', 'other', 11, 't', 't')")
         db.execute("INSERT INTO doctor_visit_notes (visit_date, reason, questions, created_at, updated_at) VALUES ('2026-02-10', 'Discuss symptoms', 'What should I track?', 't', 't')")
         db.execute("INSERT INTO knowledge_entries (category, title, content, created_at, updated_at) VALUES ('cycle', 'My questions', 'Bring these to my visit', 't', 't')")
         with self.assertRaises(sqlite3.IntegrityError):

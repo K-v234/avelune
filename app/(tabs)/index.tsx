@@ -1,5 +1,8 @@
+import { Text, TextInput } from '@/components/Type';
+import { formatWater, usePreferences } from '@/design/preferences';
+import { getDisplayName } from '@/features/settings/profileRepository';
 import { Fragment, useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,16 +50,17 @@ export default function TodayScreen() {
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const [reflection, setReflection] = useState('');
   const today = toLocalDate(new Date());
+  const { gentle } = usePreferences();
 
   const refresh = useCallback(async () => {
     try {
       const [profile, cycleRecords, dailyRecord, checkins] = await Promise.all([
-        db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
+        getDisplayName(db),
         listCycles(db),
         getWellnessForDate(db, today as LocalDate),
         listMoodCheckinsForDate(db, today),
       ]);
-      setDisplayName(profile?.display_name?.trim() || null);
+      setDisplayName(profile?.trim() || null);
       setCycles(cycleRecords);
       setWellness(dailyRecord);
       setMoodCheckins(checkins);
@@ -90,7 +94,7 @@ export default function TodayScreen() {
   const stress = wellness?.stress ?? [...moodCheckins].reverse().find(item => item.stress !== null)?.stress ?? null;
   const values: Record<MetricId, string> = {
     mood: latestMood ? moodLabels[latestMood] : 'Not logged',
-    water: wellness?.water_ml ? `${wellness.water_ml} ml` : 'Not logged',
+    water: wellness?.water_ml ? formatWater(wellness.water_ml) : 'Not logged',
     sleep: wellness?.sleep_minutes != null ? `${(wellness.sleep_minutes / 60).toFixed(1)} hrs` : 'Not logged',
     energy: energy != null ? `${energy} / 5` : 'Not logged',
     stress: stress != null ? `${stress} / 5` : 'Not logged',
@@ -98,7 +102,7 @@ export default function TodayScreen() {
     symptoms: symptoms.length ? symptoms.map(item => SYMPTOM_LABELS[item.symptom]).join(', ') : 'Not logged',
   };
   const recent = [
-    ...recentSymptoms.map(item => ({ key: `s${item.id}`, date: item.date, text: `${SYMPTOM_LABELS[item.symptom]} · ${item.severity}/5` })),
+    ...recentSymptoms.map(item => ({ key: `s${item.id}`, date: item.date, text: `${SYMPTOM_LABELS[item.symptom]} · ${item.severity}/10` })),
     ...meals.map(item => ({ key: `m${item.id}`, date: item.date, text: `${item.meal_type}: ${item.description}` })),
     ...cycles.slice(0, 2).map(item => ({ key: `c${item.id}`, date: item.start_date, text: 'Period started' })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
@@ -126,6 +130,8 @@ export default function TodayScreen() {
   };
   const title = (text: string) => <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700' }}>{text}</Text>;
   const section = (id: SectionId) => {
+    // Gentle Mode keeps the essentials and leaves out the extra prompts.
+    if (gentle && ['ritual', 'reflection', 'phase', 'recent'].includes(id)) return null;
     switch (id) {
       case 'notes': return note ? <NoteReveal note={note} /> : null;
       case 'cycle': return (

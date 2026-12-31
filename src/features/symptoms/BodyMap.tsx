@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors, radius } from '@/constants/theme';
 import { REGIONS, type Side } from './bodyRegions';

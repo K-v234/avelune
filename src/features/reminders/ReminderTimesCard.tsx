@@ -1,5 +1,6 @@
+import { Text, TextInput } from '@/components/Type';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, radius } from '@/constants/theme';

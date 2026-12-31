@@ -2,7 +2,7 @@ import { DATABASE_SCHEMA_VERSION, INITIAL_SCHEMA, MIGRATIONS } from '../schema';
 
 describe('database schema history', () => {
   it('has a contiguous migration path from the initial schema to the current version', () => {
-    expect(DATABASE_SCHEMA_VERSION).toBe(9);
+    expect(DATABASE_SCHEMA_VERSION).toBe(10);
     for (let version = 1; version < DATABASE_SCHEMA_VERSION; version += 1) {
       expect(MIGRATIONS[version]).toBeTruthy();
     }
@@ -15,7 +15,7 @@ describe('database schema history', () => {
     ]) {
       expect(INITIAL_SCHEMA).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
     }
-    expect(INITIAL_SCHEMA).toContain("VALUES ('schema_version', '9')");
+    expect(INITIAL_SCHEMA).toContain("VALUES ('schema_version', '10')");
   });
 
   it('updates metadata at each migration boundary and creates v6 tables', () => {

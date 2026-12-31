@@ -1,5 +1,6 @@
+import { Text, TextInput } from '@/components/Type';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
@@ -43,7 +44,7 @@ export function NotesEditorCard() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {CHOICES.map(item => (
           <Pressable hitSlop={6} key={item.value} accessibilityRole="button" accessibilityState={{ selected: when === item.value }} onPress={() => setWhen(item.value)} style={{ flex: 1, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: when === item.value ? colors.plumDark : colors.lilac }}>
-            <Text style={{ color: colors.ink, fontSize: 12 }}>{item.label}</Text>
+            <Text style={{ color: when === item.value ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{item.label}</Text>
           </Pressable>
         ))}
       </View>

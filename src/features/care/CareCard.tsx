@@ -1,7 +1,8 @@
+import { Text, TextInput } from '@/components/Type';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, Vibration, View } from 'react-native';
+import { Pressable, Vibration, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { withSerializedTransaction } from '@/database/transactions';
+import { getSetting, setSetting } from '@/features/settings/settingsRepository';
 import { Card } from '@/components/Card';
 import { Bouncy } from '@/components/Motion';
 import { colors } from '@/constants/theme';
@@ -16,14 +17,11 @@ export function CareCard() {
   const db = useSQLiteContext();
   const [saved, setSaved] = useState<{ favorites: string[]; notes: Record<string, string> }>({ favorites: [], notes: {} });
   useEffect(() => {
-    db.getFirstAsync<{ value: string }>('SELECT value FROM app_settings WHERE key = ?', 'comfort_saved')
-      .then(row => { if (row) setSaved(JSON.parse(row.value)); }).catch(() => undefined);
+    getSetting(db, 'comfort_saved').then(value => { if (value) setSaved(JSON.parse(value)); }).catch(() => undefined);
   }, [db]);
   const keep = (next: typeof saved) => {
     setSaved(next);
-    withSerializedTransaction(db, () => db.runAsync(
-      'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-      'comfort_saved', JSON.stringify(next), new Date().toISOString())).catch(() => undefined);
+    setSetting(db, 'comfort_saved', JSON.stringify(next)).catch(() => undefined);
   };
   const ordered = [...ROUTINES].sort((a, b) => Number(saved.favorites.includes(b.id)) - Number(saved.favorites.includes(a.id)));
 

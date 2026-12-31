@@ -33,6 +33,19 @@ const cleanNote = (value?: string | null) => {
   return note;
 };
 
+export const listSleepQuality = (db: SQLiteDatabase) =>
+  db.getAllAsync<{ date: string; value: number }>('SELECT date, quality AS value FROM sleep_logs WHERE quality IS NOT NULL');
+
+export async function updateWater(db: SQLiteDatabase, id: number, amountMl: number): Promise<void> {
+  if (!Number.isInteger(amountMl) || amountMl < 1 || amountMl > 3000) throw new Error('Enter an amount from 1 to 3000 ml.');
+  await withSerializedTransaction(db, async () => {
+    const old = await db.getFirstAsync<WaterLog>('SELECT * FROM water_logs WHERE id = ?', id);
+    if (!old) throw new Error('That entry no longer exists.');
+    await db.runAsync('UPDATE water_logs SET amount_ml = ? WHERE id = ?', amountMl, id);
+    await db.runAsync('UPDATE daily_wellness SET water_ml = MAX(0, water_ml + ?), updated_at = ? WHERE date = ?', amountMl - old.amount_ml, new Date().toISOString(), old.date);
+  });
+}
+
 export const getSleep = async (db: SQLiteDatabase, date: string) =>
   (await db.getFirstAsync<SleepLog>('SELECT * FROM sleep_logs WHERE date = ?', date)) ?? null;
 

@@ -11,7 +11,7 @@ export function formatReport(cycles: CycleRecord[], symptoms: SymptomEntry[], to
     const interval = intervals.get(cycle.start_date);
     return `${cycle.start_date} to ${cycle.end_date ?? '-'} (${length})${interval ? `, next period after ${interval} days` : ''}`;
   });
-  const logs = symptoms.slice(0, 60).map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/5${item.note ? ` - ${item.note}` : ''}`);
+  const logs = symptoms.slice(0, 60).map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/10${item.note ? ` - ${item.note}` : ''}`);
   return [
     `Avelune cycle summary, ${today}`,
     'Self-recorded information. Not a medical record or diagnosis.',

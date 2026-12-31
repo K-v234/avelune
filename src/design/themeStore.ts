@@ -3,6 +3,7 @@ import { Appearance } from 'react-native';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { applyTheme, type ThemeMode, type ThemeName } from '@/constants/theme';
 import { withDatabaseLock } from '@/database/transactions';
+import { preferences, subscribePreferences } from './preferences';
 
 let mode: ThemeMode = 'dark';
 let resolved: ThemeName = 'dark';
@@ -15,9 +16,12 @@ export function resolveTheme(choice: ThemeMode, system: string | null | undefine
 function update(next: ThemeMode) {
   mode = next;
   resolved = resolveTheme(next, Appearance.getColorScheme());
-  applyTheme(resolved);
+  applyTheme(resolved, preferences().accent);
   listeners.forEach(listener => listener());
 }
+
+// Registered before any screen subscribes, so colours are swapped before they redraw.
+subscribePreferences(() => applyTheme(resolved, preferences().accent));
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

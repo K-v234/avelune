@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Text } from 'react-native';
+
 import { Card } from '@/components/Card';
 import { Bouncy, FadeIn } from '@/components/Motion';
 import { colors } from '@/constants/theme';

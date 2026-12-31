@@ -53,7 +53,7 @@ export function answer(question: string, records: Records, allowed: Scope[], tod
   if (has(/delete|erase/)) return say('Open You, then Privacy, and choose to delete all personal data. It cannot be undone, so make a backup first if unsure.');
   if (has(/remind|notification/)) return say('Open You, then Reminders.');
   if (has(/theme|light mode|dark mode/)) return say('Open You, then For me, to change the look.');
-  if (has(/severity/)) return say('Severity is your own rating from 1, barely there, to 5, the worst. It is only compared with your other ratings.');
+  if (has(/severity/)) return say('Severity is your own rating from 1, barely there, to 10, the worst. It is only compared with your other ratings.');
   if (has(/what can i track|tracker|how do i log/)) return say('In Track you can record your period and flow, moods, symptoms with a place on the body, meals, water, sleep, activity and a private journal.');
   if (has(/phase/)) return say('A cycle runs from the first day of one period to the day before the next: period, follicular, ovulation, then luteal. Lengths differ between people and months.');
   if (has(/estimate|predict|accura|calculat/)) return say('The next period is estimated from your recent start dates, giving recent cycles more weight and skipping unusual gaps. With no history it assumes 28 days. It is a calendar estimate, not a measurement.');
@@ -80,7 +80,7 @@ export function answer(question: string, records: Records, allowed: Scope[], tod
     recent.forEach(item => counts.set(item.symptom, (counts.get(item.symptom) ?? 0) + 1));
     const [top, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
     return say(`In your last ${recent.length} symptom entries, ${SYMPTOM_LABELS[top].toLowerCase()} appears most, ${count} time(s).`,
-      recent.filter(item => item.symptom === top).slice(0, 6).map(item => `${item.date}: ${SYMPTOM_LABELS[top]} ${item.severity}/5`));
+      recent.filter(item => item.symptom === top).slice(0, 6).map(item => `${item.date}: ${SYMPTOM_LABELS[top]} ${item.severity}/10`));
   }
   if (has(/sleep|mood|water|energy|feel|record|lately|week/)) {
     if (!allowed.includes('wellness')) return need('wellness');
@@ -96,3 +96,8 @@ export function answer(question: string, records: Records, allowed: Scope[], tod
 }
 
 export const keepable = <T extends { private?: boolean }>(turns: T[]) => turns.filter(turn => !turn.private);
+
+/** A warmer opening for everyday answers; safety messages are never reworded. */
+export function withTone(reply: Answer, tone: 'brief' | 'warm'): string {
+  return tone === 'warm' && reply.evidence.length ? `Here is what you've noted, gently: ${reply.text}` : reply.text;
+}

@@ -1,15 +1,17 @@
+import { Text, TextInput } from '@/components/Type';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, radius } from '@/constants/theme';
+import { formatWater, fromMillilitres, toMillilitres, usePreferences } from '@/design/preferences';
 import { useReducedMotion } from '@/design/useReducedMotion';
 import { getWellnessForDate } from '@/features/wellness/wellnessRepository';
 import type { LocalDate } from '@/lib/date';
 import {
   addWater, deleteActivity, deleteSleep, deleteWater, getSleep, getWaterGoal, INTENSITIES, listActivity, listWater,
-  saveActivity, saveSleep, saveWaterGoal, sleepMinutes, type ActivityLog, type SleepLog, type WaterLog,
+  saveActivity, saveSleep, saveWaterGoal, sleepMinutes, updateWater, type ActivityLog, type SleepLog, type WaterLog,
 } from './trackerRepository';
 
 /** Water, sleep and activity, entry by entry. `onChanged` tells the daily totals to reload. */
@@ -20,6 +22,7 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
   const [goal, setGoal] = useState<number | null>(null);
   const [goalText, setGoalText] = useState('');
   const [amount, setAmount] = useState('');
+  const [editingWater, setEditingWater] = useState<number | null>(null);
   const [sleep, setSleep] = useState<SleepLog | null>(null);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -32,12 +35,13 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
   const [intensity, setIntensity] = useState<string>('gentle');
   const level = useRef(new Animated.Value(0)).current;
   const reduced = useReducedMotion();
+  const { waterUnit } = usePreferences();
 
   const load = useCallback(async () => {
     const [logs, day, savedGoal, night, moves] = await Promise.all([
       listWater(db, date), getWellnessForDate(db, date as LocalDate), getWaterGoal(db), getSleep(db, date), listActivity(db, date),
     ]);
-    setWater(logs); setTotal(day?.water_ml ?? 0); setGoal(savedGoal); setGoalText(savedGoal ? String(savedGoal) : ''); setActivities(moves);
+    setWater(logs); setTotal(day?.water_ml ?? 0); setGoal(savedGoal); setGoalText(savedGoal ? String(fromMillilitres(savedGoal)) : ''); setActivities(moves);
     setSleep(night); setStart(night?.start_time ?? ''); setEnd(night?.end_time ?? ''); setQuality(night?.quality ?? null); setSleepNote(night?.note ?? '');
   }, [db, date]);
   useFocusEffect(useCallback(() => { load().catch(() => Alert.alert('Could not load', 'Trackers could not be loaded.')); }, [load, version]));
@@ -68,21 +72,21 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
       <Card style={{ gap: 10 }}>
         {title('Water')}
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-          <View accessible accessibilityLabel={`${total} millilitres${goal ? ` of ${goal}` : ''}`} style={{ width: 64, height: 100, borderRadius: 14, borderWidth: 2, borderColor: colors.teal, overflow: 'hidden', justifyContent: 'flex-end' }}>
+          <View accessible accessibilityLabel={`${formatWater(total)}${goal ? ` of ${formatWater(goal)}` : ''}`} style={{ width: 64, height: 100, borderRadius: 14, borderWidth: 2, borderColor: colors.teal, overflow: 'hidden', justifyContent: 'flex-end' }}>
             <Animated.View style={{ height: level.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: colors.teal, opacity: 0.6 }} />
           </View>
-          <Text style={{ color: colors.ink, fontSize: 24, fontWeight: '800' }}>{total} ml{goal ? <Text style={{ color: colors.muted, fontSize: 14 }}> / {goal}</Text> : null}</Text>
+          <Text style={{ color: colors.ink, fontSize: 24, fontWeight: '800' }}>{formatWater(total)}{goal ? <Text style={{ color: colors.muted, fontSize: 14 }}> / {formatWater(goal)}</Text> : null}</Text>
         </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{[150, 250, 500].map(ml => button(`Add ${ml} ml`, () => { run(() => addWater(db, ml, date as LocalDate)); }, false))}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{[150, 250, 500].map(ml => button(`Add ${formatWater(ml)}`, () => { run(() => addWater(db, ml, date as LocalDate)); }, false))}</View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput value={amount} onChangeText={setAmount} keyboardType="number-pad" accessibilityLabel="Custom water amount" placeholder="Other ml" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
-          {button('Add', () => { run(() => addWater(db, Number(amount), date as LocalDate), () => setAmount('')); })}
+          <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" accessibilityLabel="Custom water amount" placeholder={waterUnit === 'ml' ? 'Other ml' : 'Other fl oz'} placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
+          {button(editingWater ? 'Update' : 'Add', () => { run(() => editingWater ? updateWater(db, editingWater, toMillilitres(Number(amount))) : addWater(db, toMillilitres(Number(amount)), date as LocalDate), () => { setAmount(''); setEditingWater(null); }); })}
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TextInput value={goalText} onChangeText={setGoalText} keyboardType="number-pad" accessibilityLabel="Daily water goal" placeholder="Daily goal, optional" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
-          {button('Set goal', () => { run(() => saveWaterGoal(db, goalText.trim() ? Number(goalText) : null)); }, false)}
+          {button('Set goal', () => { run(() => saveWaterGoal(db, goalText.trim() ? toMillilitres(Number(goalText)) : null)); }, false)}
         </View>
-        {water.map(item => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.inkSoft }}>{item.amount_ml} ml</Text>{link('Remove', () => { run(() => deleteWater(db, item.id)); })}</View>)}
+        {water.map(item => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.inkSoft }}>{formatWater(item.amount_ml)}</Text>{link('Edit', () => { setEditingWater(item.id); setAmount(String(fromMillilitres(item.amount_ml))); }, colors.plum)}{link('Remove', () => { run(() => deleteWater(db, item.id), () => setEditingWater(null)); })}</View>)}
       </Card>
 
       <Card style={{ gap: 10 }}>

@@ -24,7 +24,7 @@ describe('forecast', () => {
 describe('summaries', () => {
   const symptoms = [{ id: 1, date: '2026-11-27', symptom: 'cramps' as const, severity: 4, note: null, created_at: '', updated_at: '' }];
   it('writes a doctor summary', () => {
-    expect(formatReport([...history].reverse(), symptoms, '2026-12-27')).toContain('2026-11-27: Cramps 4/5');
+    expect(formatReport([...history].reverse(), symptoms, '2026-12-27')).toContain('2026-11-27: Cramps 4/10');
   });
   it('ranks symptoms on period days', () => {
     expect(topPeriodSymptoms(history, symptoms)).toEqual([{ symptom: 'cramps', days: 1, severity: 4 }]);

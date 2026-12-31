@@ -14,10 +14,17 @@ const light: typeof dark = {
 };
 export const palettes = { dark, light };
 
+export type Accent = 'lavender' | 'rose' | 'teal';
+export const accents: Record<Accent, Record<ThemeName, Partial<typeof dark>>> = {
+  lavender: { dark: {}, light: {} },
+  rose: { dark: { plum: '#FF91BD', plumDark: '#B82F65', lilac: '#3A1F30' }, light: { plum: '#B82F65', plumDark: '#B82F65', lilac: '#FBE6EF' } },
+  teal: { dark: { plum: '#75E1D0', plumDark: '#0B7464', lilac: '#14302E' }, light: { plum: '#0B7464', plumDark: '#0B7464', lilac: '#DDF3EF' } },
+};
+
 /** The live palette. Screens read it while rendering; `applyTheme` swaps it before a remount. */
 export const colors = { ...dark };
-export function applyTheme(name: ThemeName): void {
-  Object.assign(colors, palettes[name]);
+export function applyTheme(name: ThemeName, accent: Accent = 'lavender'): void {
+  Object.assign(colors, palettes[name], accents[accent][name]);
 }
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 20, xl: 28, xxl: 36 };
 export const radius = { control: 16, card: 26, pill: 30 };

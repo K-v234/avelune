@@ -30,7 +30,7 @@ export async function buildSummary(db: SQLiteDatabase, from: string, to: string,
       .map(item => `${item.start_date} to ${item.end_date ?? 'end not recorded'}`));
   }
   if (chosen.includes('symptoms')) {
-    add('Symptoms', logged.map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/5${chosen.includes('symptomNotes') && item.note ? ` - ${item.note}` : ''}`));
+    add('Symptoms', logged.map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/10${chosen.includes('symptomNotes') && item.note ? ` - ${item.note}` : ''}`));
   }
   if (chosen.includes('mood')) add('Mood', days.filter(item => item.mood).map(item => `${item.date}: ${item.mood}`));
   if (chosen.includes('body')) {

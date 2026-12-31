@@ -1,6 +1,9 @@
+import { Text, TextInput } from '@/components/Type';
+import { PersonaliseCard } from '@/components/PersonaliseCard';
+import { loadPreferences, resetPreferences, savePreferences } from '@/design/preferences';
 import { useCallback, useState } from 'react';
-import { withDatabaseLock } from '@/database/transactions';
-import { Alert, ScrollView, Switch, Text, View, Pressable, TextInput } from 'react-native';
+import { getDisplayName, saveDisplayName as storeDisplayName } from '@/features/settings/profileRepository';
+import { Alert, ScrollView, Switch, View, Pressable } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -43,12 +46,12 @@ export default function ProfileScreen() {
   const refresh = useCallback(async () => {
     const [reminderState, profile, gentle] = await Promise.all([
       getReminderConfigState(db),
-      db.getFirstAsync<{ display_name: string | null }>('SELECT display_name FROM profile WHERE id = 1'),
+      getDisplayName(db),
       getGentleMode(db),
     ]);
     setReminders(reminderState.config);
     setReminderConfigRecovered(reminderState.recoveredFromInvalidData);
-    setDisplayName(profile?.display_name ?? '');
+    setDisplayName(profile);
     setGentleMode(gentle);
   }, [db]);
   useFocusEffect(useCallback(() => { refresh().catch(() => Alert.alert('Could not load settings', 'Please reopen this screen and try again.')); }, [refresh]));
@@ -88,6 +91,7 @@ export default function ProfileScreen() {
         throw error;
       }
       setGentleMode(enabled);
+      await savePreferences(db, { gentle: enabled });
     } catch (error) {
       Alert.alert('Could not change Gentle Mode', error instanceof Error ? error.message : 'Your existing reminder settings have been kept.');
     } finally {
@@ -99,11 +103,7 @@ export default function ProfileScreen() {
     if (savingName) return;
     setSavingName(true);
     try {
-      await withDatabaseLock(db, () => db.runAsync(
-        'INSERT INTO profile (id, display_name, created_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name',
-        displayName.trim() || null,
-        new Date().toISOString(),
-      ));
+      await storeDisplayName(db, displayName);
       Alert.alert('Saved', 'Your profile name has been updated.');
     } catch {
       Alert.alert('Could not save', 'Your profile name was not changed. Please try again.');
@@ -172,6 +172,7 @@ export default function ProfileScreen() {
               setBackupBusy(true);
               try {
                 await restoreEncryptedBackup(db, selected.uri, backupPassphrase);
+                await loadPreferences(db).catch(() => undefined);
                 await loadTheme(db).catch(() => undefined);
                 const [restoredReminderState, restoredGentleMode] = await Promise.all([
                   getReminderConfigState(db),
@@ -220,6 +221,7 @@ export default function ProfileScreen() {
           await deleteLocalEncryptedBackups(db);
           deleteCachedPrivateFiles();
           await deleteAllPersonalData(db);
+          resetPreferences();
           resetTheme();
           router.replace('/onboarding');
         } catch { Alert.alert('Deletion incomplete', 'Avelune could not delete all local data. Please try again before sharing or handing over this device.'); }
@@ -235,6 +237,7 @@ export default function ProfileScreen() {
         <Segments sections={[
           { id: 'me', label: 'For me', content: (<>
         <AppearanceCard />
+        <PersonaliseCard />
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Your profile</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Change the name shown on your home screen. This stays on this device.</Text>

@@ -1,13 +1,16 @@
+import { Text } from '@/components/Type';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { initializeDatabase } from '@/database/initialize';
 import { colors, spacing } from '@/constants/theme';
+import { loadPreferences } from '@/design/preferences';
 import { loadTheme, useThemeName } from '@/design/themeStore';
 import { DMSerifDisplay_400Regular, useFonts } from '@expo-google-fonts/dm-serif-display';
+import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { configureNotificationPresentation } from '@/features/reminders/notificationService';
 
 export default function RootLayout() {
@@ -15,10 +18,11 @@ export default function RootLayout() {
   const [databaseError, setDatabaseError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const theme = useThemeName();
-  useFonts({ DMSerifDisplay_400Regular });
+  useFonts({ DMSerifDisplay_400Regular, Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
 
   const onDatabaseInit = useCallback(async (db: SQLiteDatabase) => {
     await initializeDatabase(db);
+    await loadPreferences(db);
     await loadTheme(db);
     setDatabaseReady(true);
     setDatabaseError(null);

@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { colors, radius } from '@/constants/theme';
 import { ACTIONS, DEFAULT_LAYOUT, METRICS, moveSection, SECTIONS, toggle, type ActionId, type MetricId, type TodayLayout } from './layout';

@@ -1,5 +1,7 @@
+import { formatWater } from '@/design/preferences';
+import { Text, TextInput } from '@/components/Type';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
@@ -106,9 +108,9 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
         </View>
       </View>
       <View style={{ gap: 7 }}>
-        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {water} ml</Text>
+        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {formatWater(water)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[150, 250, 500].map(amount => <Pressable accessibilityRole="button" hitSlop={6} key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{amount} ml</Text></Pressable>)}
+          {[150, 250, 500].map(amount => <Pressable accessibilityRole="button" hitSlop={6} key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{formatWater(amount)}</Text></Pressable>)}
         </View>
         <TextInput value={water} onChangeText={setWater} keyboardType="number-pad" placeholder="Total millilitres" style={fieldStyle}/>
       </View>

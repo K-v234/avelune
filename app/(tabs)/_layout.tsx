@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/constants/theme';
 import { useReducedMotion } from '@/design/useReducedMotion';
+import { usePreferences } from '@/design/preferences';
 import { useThemeName } from '@/design/themeStore';
 import { AssistantOverlay } from '@/features/assistant/AssistantOverlay';
 import { LockGate } from '@/features/lock/LockGate';
@@ -15,11 +16,14 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
 export default function TabLayout() {
   const theme = useThemeName();
   const reduced = useReducedMotion();
-  const first = useRef(theme);
+  const { accent, dateFormat, waterUnit } = usePreferences();
+  // Screens read colours and formats while rendering, so a change remounts them.
+  const look = `${theme}-${accent}-${dateFormat}-${waterUnit}`;
+  const first = useRef(look);
   return (
     <LockGate>
     <AssistantOverlay>
-    <Tabs key={theme} initialRouteName={theme === first.current ? 'index' : 'profile'} screenOptions={({ route }) => ({
+    <Tabs key={look} initialRouteName={look === first.current ? 'index' : 'profile'} screenOptions={({ route }) => ({
       headerShown: false, animation: reduced ? 'none' : 'shift', tabBarActiveTintColor: colors.blush, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { height: 70, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
       tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },

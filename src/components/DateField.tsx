@@ -1,9 +1,14 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { colors } from '@/constants/theme';
+import { preferences } from '@/design/preferences';
 import { addDays, parseLocalDate, toLocalDate } from '@/lib/date';
 
 export function formatDate(value: string): string {
+  const style = preferences().dateFormat;
+  if (style === 'iso') return value;
+  if (style === 'numeric') return value.split('-').reverse().join('/');
   return parseLocalDate(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
