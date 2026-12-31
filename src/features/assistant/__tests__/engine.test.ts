@@ -1,4 +1,4 @@
-import { answer } from '../engine';
+import { answer, keepable } from '../engine';
 
 const none = { cycles: [], symptoms: [], wellness: [] };
 const ask = (question: string, allowed: ('cycle' | 'symptoms' | 'wellness')[] = []) => answer(question, none, allowed, '2026-03-01');
@@ -11,6 +11,9 @@ describe('assistant rules', () => {
     expect(crisis.private).toBe(true);
     expect(ask('what are my safe days').text).toContain('cannot detect');
     expect(ask('which tablet for period pain').text).toContain('cannot advise');
+  });
+  it('never stores a crisis exchange, even on a later save', () => {
+    expect(keepable([{ private: true, text: 'a' }, { text: 'b' }])).toEqual([{ text: 'b' }]);
   });
   it('asks permission before reading records', () => {
     expect(ask('When is my next period?').needs).toBe('cycle');

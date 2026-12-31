@@ -42,7 +42,7 @@ export function DoctorSummaryCard() {
     finally { if (file.exists) file.delete(); }
   });
   const button = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" disabled={busy || !chosen.length} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark, opacity: busy || !chosen.length ? 0.5 : 1 }}>
+    <Pressable hitSlop={6} accessibilityRole="button" disabled={busy || !chosen.length} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark, opacity: busy || !chosen.length ? 0.5 : 1 }}>
       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
@@ -55,7 +55,7 @@ export function DoctorSummaryCard() {
         {CATEGORIES.map(item => {
           const on = chosen.includes(item.id);
           return (
-            <Pressable key={item.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(item.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
+            <Pressable hitSlop={6} key={item.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(item.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
               <Text style={{ color: on ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{on ? '✓ ' : ''}{item.label}</Text>
             </Pressable>
           );

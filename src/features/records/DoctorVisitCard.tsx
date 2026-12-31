@@ -94,20 +94,20 @@ export function DoctorVisitCard() {
       <TextInput value={notes} onChangeText={setNotes} maxLength={4000} multiline placeholder="Notes from the visit or personal observations" style={[inputStyle(), { minHeight: 88, textAlignVertical: 'top' }]} />
       <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 12 }}>Follow-up date · optional</Text>
       <TextInput value={followUpDate} onChangeText={setFollowUpDate} placeholder="YYYY-MM-DD" style={inputStyle()} autoCapitalize="none" />
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : editingId ? 'Update visit preparation' : 'Save visit preparation'}</Text>
       </Pressable>
-      {editingId ? <Pressable onPress={clearForm} style={{ alignItems: 'center', padding: 5 }}><Text style={{ color: colors.plum, fontWeight: '600' }}>Cancel editing</Text></Pressable> : null}
+      {editingId ? <Pressable accessibilityRole="button" hitSlop={6} onPress={clearForm} style={{ alignItems: 'center', padding: 5 }}><Text style={{ color: colors.plum, fontWeight: '600' }}>Cancel editing</Text></Pressable> : null}
       <View style={{ gap: 8, marginTop: 4 }}>
         <Text style={{ color: colors.ink, fontWeight: '700' }}>Saved visits</Text>
         {visits.length ? visits.map(item => (
           <View key={item.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Pressable onPress={() => editVisit(item)} style={{ flex: 1, gap: 3 }}>
+            <Pressable accessibilityRole="button" hitSlop={6} onPress={() => editVisit(item)} style={{ flex: 1, gap: 3 }}>
               <Text style={{ color: colors.ink, fontWeight: '600' }}>{item.visit_date}{item.clinician ? ' · ' + item.clinician : ''}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={2}>{item.reason || item.questions || 'Open visit preparation'}</Text>
               {item.follow_up_date ? <Text style={{ color: colors.plum, fontSize: 11 }}>Follow-up: {item.follow_up_date}</Text> : null}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Delete visit record" onPress={() => remove(item)}><Text style={{ color: colors.blush, fontSize: 12 }}>Delete</Text></Pressable>
+            <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel="Delete visit record" onPress={() => remove(item)}><Text style={{ color: colors.blush, fontSize: 12 }}>Delete</Text></Pressable>
           </View>
         )) : <Text style={{ color: colors.muted, fontSize: 12 }}>Your saved appointment notes will appear here.</Text>}
       </View>

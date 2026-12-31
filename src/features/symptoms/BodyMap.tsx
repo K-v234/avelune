@@ -11,7 +11,7 @@ export function BodyMap({ value, onChange }: { value: string | null; onChange: (
   const regions = REGIONS.filter(region => region.side === side);
   const pick = (id: string) => onChange(value === id ? null : id);
   const chip = (label: string, selected: boolean, onPress: () => void) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
+    <Pressable hitSlop={6} key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
       <Text style={{ color: selected ? '#FFFFFF' : colors.ink, fontSize: 12, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -26,7 +26,7 @@ export function BodyMap({ value, onChange }: { value: string | null; onChange: (
           <Path d={FIGURE} fill={colors.lilac} stroke={colors.plum} strokeWidth={1.5} />
           {regions.map(region => <Circle key={region.id} cx={region.x} cy={region.y} r={value === region.id ? 15 : 9} fill={value === region.id ? colors.blush : colors.plum} opacity={value === region.id ? 0.95 : 0.55} />)}
         </Svg>
-        {regions.map(region => <Pressable key={region.id} accessible={false} onPress={() => pick(region.id)} style={{ position: 'absolute', left: region.x - 18, top: region.y - 18, width: 36, height: 36 }} />)}
+        {regions.map(region => <Pressable accessibilityRole="button" hitSlop={6} key={region.id} accessible={false} onPress={() => pick(region.id)} style={{ position: 'absolute', left: region.x - 18, top: region.y - 18, width: 36, height: 36 }} />)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
         {regions.map(region => chip(region.label, value === region.id, () => pick(region.id)))}

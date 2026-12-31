@@ -53,3 +53,7 @@ On-device rule engine with record permissions, evidence and history. No language
 ## M7 You
 
 Added editable reminder times, water/reflection/custom reminders, quiet hours, love note edit/favorite/search, comfort favorites and notes, About. Not done: accent choice, motion intensity, units, date format, assistant tone.
+
+## M8 Hardening
+
+Fixed: a crisis message could be saved by the next assistant question. Buttons have roles and larger touch areas; theme text contrast is tested. Version 2.0.0. Still open: real-phone testing (upgrade, restore, reminders, PDF, TalkBack, large font, speed) and a private release signing key.

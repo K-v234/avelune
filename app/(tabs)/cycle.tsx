@@ -124,9 +124,9 @@ export default function CycleScreen() {
           { id: 'month', label: 'Calendar', content: (<>
         <Card style={{ gap: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable accessibilityLabel="Previous month" onPress={() => setMonth(value => shiftMonth(value, -1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>‹</Text></Pressable>
+            <Pressable accessibilityRole="button" hitSlop={6} accessibilityLabel="Previous month" onPress={() => setMonth(value => shiftMonth(value, -1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>‹</Text></Pressable>
             <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>{monthLabel}</Text>
-            <Pressable accessibilityLabel="Next month" onPress={() => setMonth(value => shiftMonth(value, 1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>›</Text></Pressable>
+            <Pressable accessibilityRole="button" hitSlop={6} accessibilityLabel="Next month" onPress={() => setMonth(value => shiftMonth(value, 1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>›</Text></Pressable>
           </View>
           <View style={{ flexDirection: 'row' }}>
             {weekdays.map(day => <Text key={day} style={{ flex: 1, textAlign: 'center', color: colors.muted, fontSize: 11, fontWeight: '700' }}>{day}</Text>)}
@@ -139,7 +139,7 @@ export default function CycleScreen() {
                 const kind = kindOf(date);
                 const fill = kind ? { period: colors.blush, predicted: '#FF6FA540', ovulation: colors.amber, fertile: '#45E0C833' }[kind] : 'transparent';
                 return (
-                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '') + (symptomDates.has(date) ? ', symptoms logged' : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', opacity: inMonth ? 1 : 0.3 }}>
+                  <Pressable hitSlop={6} key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '') + (symptomDates.has(date) ? ', symptoms logged' : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', opacity: inMonth ? 1 : 0.3 }}>
                     <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: isSelected ? 2 : date === today ? 1 : 0, borderColor: isSelected ? colors.ink : colors.plum }}>
                       <Text style={{ color: kind === 'period' || kind === 'ovulation' ? colors.onAccent : colors.ink, fontSize: 14, fontWeight: date === today || isSelected ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
                     </View>
@@ -177,7 +177,7 @@ export default function CycleScreen() {
               </View>
             </View>
           )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your period records will appear here after you log them.</Text>}
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(tabs)/track', params: { section: 'period', at: String(Date.now()) } })} style={{ minHeight: 48, justifyContent: 'center' }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => router.push({ pathname: '/(tabs)/track', params: { section: 'period', at: String(Date.now()) } })} style={{ minHeight: 48, justifyContent: 'center' }}>
             <Text style={{ color: colors.plum, fontWeight: '700' }}>Add or correct a period →</Text>
           </Pressable>
         </Card>

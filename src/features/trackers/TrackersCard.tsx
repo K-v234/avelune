@@ -54,12 +54,12 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
   }
   const input = { borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.surface };
   const button = (label: string, onPress: () => void, selected = true) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
+    <Pressable hitSlop={6} key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
       <Text style={{ color: selected ? '#FFFFFF' : colors.ink, fontWeight: '700', fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
   const link = (label: string, onPress: () => void, color = colors.blush) => (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 }}><Text style={{ color, fontSize: 12 }}>{label}</Text></Pressable>
+    <Pressable hitSlop={6} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 }}><Text style={{ color, fontSize: 12 }}>{label}</Text></Pressable>
   );
   const title = (text: string) => <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{text}</Text>;
 

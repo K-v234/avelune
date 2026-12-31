@@ -49,15 +49,15 @@ export function PeriodManagerCard({ cycles, onChanged }: { cycles: CycleRecord[]
       <Text style={{ color: colors.muted, fontSize: 12 }}>A few past periods make the estimates much more personal.</Text>
       <DateField label="First day" value={start} onChange={setStart} />
       {editing?.end_date === null ? <Text style={{ color: colors.muted }}>Still in progress</Text> : <DateField label="Last day" value={end} onChange={setEnd} />}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 14, alignItems: 'center', opacity: busy ? 0.5 : 1 }}>
+      <Pressable hitSlop={6} accessibilityRole="button" disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 14, alignItems: 'center', opacity: busy ? 0.5 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{editing ? 'Save changes' : 'Add period'}</Text>
       </Pressable>
-      {editing ? <Pressable onPress={() => setEditing(null)} style={{ alignItems: 'center', padding: 4 }}><Text style={{ color: colors.muted }}>Cancel editing</Text></Pressable> : null}
+      {editing ? <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setEditing(null)} style={{ alignItems: 'center', padding: 4 }}><Text style={{ color: colors.muted }}>Cancel editing</Text></Pressable> : null}
       {cycles.map(cycle => (
         <View key={cycle.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
           <Text style={{ flex: 1, color: colors.ink, fontSize: 13 }}>{formatDate(cycle.start_date)} – {cycle.end_date ? formatDate(cycle.end_date) : 'now'}</Text>
-          <Pressable accessibilityLabel={`Edit period ${cycle.start_date}`} onPress={() => { setEditing(cycle); setStart(cycle.start_date); setEnd(cycle.end_date ?? today); }}><Text style={{ color: colors.plum }}>Edit</Text></Pressable>
-          <Pressable accessibilityLabel={`Delete period ${cycle.start_date}`} onPress={() => remove(cycle)}><Text style={{ color: colors.blush }}>Delete</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} accessibilityLabel={`Edit period ${cycle.start_date}`} onPress={() => { setEditing(cycle); setStart(cycle.start_date); setEnd(cycle.end_date ?? today); }}><Text style={{ color: colors.plum }}>Edit</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={6} accessibilityLabel={`Delete period ${cycle.start_date}`} onPress={() => remove(cycle)}><Text style={{ color: colors.blush }}>Delete</Text></Pressable>
         </View>
       ))}
     </Card>

@@ -32,7 +32,7 @@ export function Segments({ sections, request, requestKey }: { sections: { id: st
         {sections.map(section => {
           const selected = section.id === active;
           return (
-            <Pressable key={section.id} testID={`seg-${section.id}`} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActive(section.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 24, backgroundColor: selected ? colors.plumDark : 'transparent' }}>
+            <Pressable hitSlop={6} key={section.id} testID={`seg-${section.id}`} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActive(section.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 24, backgroundColor: selected ? colors.plumDark : 'transparent' }}>
               <Text numberOfLines={1} style={{ color: selected ? '#FFFFFF' : colors.muted, fontSize: 12, fontWeight: '700' }}>{section.label}</Text>
             </Pressable>
           );

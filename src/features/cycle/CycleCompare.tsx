@@ -24,7 +24,7 @@ export function CycleCompare({ rows }: { rows: HistoryRow[] }) {
       <Text style={{ color: colors.muted, fontSize: 12 }}>Coverage: {stats.measuredCycles} measured cycle(s), {stats.endedPeriods} of {rows.length} period(s) with an end date. Choose two below.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {rows.slice(0, 12).map(row => (
-          <Pressable key={row.id} accessibilityRole="button" accessibilityState={{ selected: picked.includes(row.id) }} onPress={() => pick(row.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: picked.includes(row.id) ? colors.plumDark : colors.lilac }}>
+          <Pressable hitSlop={6} key={row.id} accessibilityRole="button" accessibilityState={{ selected: picked.includes(row.id) }} onPress={() => pick(row.id)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: picked.includes(row.id) ? colors.plumDark : colors.lilac }}>
             <Text style={{ color: picked.includes(row.id) ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{formatDate(row.start)}</Text>
           </Pressable>
         ))}

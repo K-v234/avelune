@@ -143,7 +143,7 @@ export default function TodayScreen() {
               </Text>
             </>
           ) : <Text style={{ color: colors.inkSoft, textAlign: 'center' }}>Add your last period to see your cycle ring and estimates.</Text>}
-          <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plumDark, borderRadius: 16, padding: 15, alignItems: 'center' }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plumDark, borderRadius: 16, padding: 15, alignItems: 'center' }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{forecast?.phase === 'period' ? 'Log today or end period' : 'Log a period'}</Text>
           </Pressable>
         </Card>
@@ -174,7 +174,7 @@ export default function TodayScreen() {
         <Card style={{ gap: 10 }}>
           {title('Daily ritual')}
           <Text style={{ color: colors.inkSoft, lineHeight: 21 }}>{ritualFor(today)}</Text>
-          <Pressable accessibilityRole="button" onPress={() => { setRitualDone(true); dismissRitual(db, today).catch(() => undefined); }} style={{ minHeight: 48, justifyContent: 'center' }}>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={() => { setRitualDone(true); dismissRitual(db, today).catch(() => undefined); }} style={{ minHeight: 48, justifyContent: 'center' }}>
             <Text style={{ color: colors.plum, fontWeight: '700' }}>Done for today</Text>
           </Pressable>
         </Card>
@@ -184,7 +184,7 @@ export default function TodayScreen() {
           {title('Reflection')}
           <Text style={{ color: colors.inkSoft }}>{promptFor(today)}</Text>
           <TextInput value={reflection} onChangeText={setReflection} maxLength={500} multiline accessibilityLabel="Today's reflection" placeholder="A few words…" placeholderTextColor={colors.muted} style={{ minHeight: 70, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 12 }} />
-          <Pressable accessibilityRole="button" onPress={saveReflection} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Save reflection</Text></Pressable>
+          <Pressable hitSlop={6} accessibilityRole="button" onPress={saveReflection} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Save reflection</Text></Pressable>
         </Card>
       );
       case 'comfort': return (<View style={{ gap: 18 }}><CareCard /><BreathingCard /></View>);
@@ -192,7 +192,7 @@ export default function TodayScreen() {
         <Card style={{ gap: 8 }}>
           {title('Recent activity')}
           {recent.length ? recent.map(item => (
-            <Pressable key={item.key} accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ minHeight: 48, justifyContent: 'center' }}>
+            <Pressable hitSlop={6} key={item.key} accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ minHeight: 48, justifyContent: 'center' }}>
               <Text style={{ color: colors.inkSoft }}>{formatDate(item.date)} · {item.text}</Text>
             </Pressable>
           )) : <Text style={{ color: colors.muted }}>Your latest periods, symptoms and meals will appear here.</Text>}
@@ -208,7 +208,7 @@ export default function TodayScreen() {
         <View style={{ gap: 5 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
+            <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
               <Ionicons name="person" size={20} color={colors.blush} />
             </Pressable>
           </View>
@@ -218,7 +218,7 @@ export default function TodayScreen() {
         {layout.actions.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {layout.actions.map(id => (
-              <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Quick action ${ACTIONS[id]}`} onPress={() => open(id)} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark }}>
+              <Pressable hitSlop={6} key={id} accessibilityRole="button" accessibilityLabel={`Quick action ${ACTIONS[id]}`} onPress={() => open(id)} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark }}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>+ {ACTIONS[id]}</Text>
               </Pressable>
             ))}
