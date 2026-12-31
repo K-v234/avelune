@@ -258,7 +258,8 @@ appId: com.avelune.wellness
     id: "assistant-open"
 - tapOn: "Which symptom do I log most\\?"
 - assertVisible: ".*I need to read your symptoms records.*"
-- tapOn: "Symptoms"
+- tapOn:
+    id: "scope-symptoms"
 - tapOn: "Which symptom do I log most\\?"
 - assertVisible: ".*cramps appears most.*"
 - takeScreenshot: 15-assistant

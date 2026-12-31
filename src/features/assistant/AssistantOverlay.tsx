@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
@@ -15,7 +15,7 @@ import { answer, PROMPTS, SCOPES, type Scope } from './engine';
 interface Turn { from: 'me' | 'app'; text: string; evidence?: string[] }
 
 /** Drawn inside LockGate (not a Modal) so the app lock also covers it. */
-export function AssistantOverlay() {
+export function AssistantOverlay({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -74,20 +74,24 @@ export function AssistantOverlay() {
     } catch { Alert.alert('Could not save', 'Please try again.'); }
   }
 
-  const chip = (label: string, onPress: () => void, on = false) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
+  const chip = (label: string, onPress: () => void, on = false, testID?: string) => (
+    <Pressable key={label} testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, backgroundColor: on ? colors.plumDark : colors.lilac }}>
       <Text style={{ color: on ? '#FFFFFF' : colors.ink, fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 
+  // The page behind stays mounted but is hidden from screen readers while the assistant is open.
+  const page = <View style={{ flex: 1 }} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={open}>{children}</View>;
   if (!open) {
     return (
+      <>{page}
       <Pressable testID="assistant-open" accessibilityRole="button" accessibilityLabel="Ask Avelune" onPress={() => { show(); }} style={{ position: 'absolute', right: 14, bottom: 82 + insets.bottom, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark, opacity: 0.92 }}>
         <Ionicons name="sparkles" size={22} color="#FFFFFF" />
-      </Pressable>
+      </Pressable></>
     );
   }
   return (
+    <>{page}
     <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', inset: 0, backgroundColor: colors.background, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingHorizontal: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ flex: 1, color: colors.ink, fontSize: 22, fontWeight: '800' }}>Ask Avelune</Text>
@@ -95,7 +99,7 @@ export function AssistantOverlay() {
         {chip('Close', () => setOpen(false))}
       </View>
       <Text style={{ color: colors.muted, fontSize: 12 }}>Simple on-device answers, not medical advice. Choose what it may read:</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{SCOPES.map(item => chip(`${allowed.includes(item.id) ? '✓ ' : ''}${item.label}`, () => { toggle(item.id); }, allowed.includes(item.id)))}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{SCOPES.map(item => chip(`${allowed.includes(item.id) ? '✓ ' : ''}${item.label}`, () => { toggle(item.id); }, allowed.includes(item.id), `scope-${item.id}`))}</View>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} onContentSizeChange={() => scroller.current?.scrollToEnd()}>
         {turns.map((turn, index) => (
           <View key={index} style={{ alignSelf: turn.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: '88%', borderRadius: radius.control, padding: 12, gap: 5, backgroundColor: turn.from === 'me' ? colors.plumDark : colors.surface }}>
@@ -109,6 +113,6 @@ export function AssistantOverlay() {
         <TextInput value={text} onChangeText={setText} maxLength={200} accessibilityLabel="Your question" placeholder="Ask a question" placeholderTextColor={colors.muted} onSubmitEditing={() => { ask(text); }} style={{ flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.surface }} />
         {chip('Send', () => { ask(text); }, true)}
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView></>
   );
 }

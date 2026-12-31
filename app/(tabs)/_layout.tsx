@@ -18,6 +18,7 @@ export default function TabLayout() {
   const first = useRef(theme);
   return (
     <LockGate>
+    <AssistantOverlay>
     <Tabs key={theme} initialRouteName={theme === first.current ? 'index' : 'profile'} screenOptions={({ route }) => ({
       headerShown: false, animation: reduced ? 'none' : 'shift', tabBarActiveTintColor: colors.blush, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { height: 70, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8, paddingBottom: 8, borderTopColor: colors.line, backgroundColor: colors.surface },
@@ -30,7 +31,7 @@ export default function TabLayout() {
       <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
       <Tabs.Screen name="profile" options={{ title: 'You' }} />
     </Tabs>
-    <AssistantOverlay />
+    </AssistantOverlay>
     </LockGate>
   );
 }
