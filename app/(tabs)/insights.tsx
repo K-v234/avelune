@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
 import { Glow } from '@/components/Glow';
-import { ScreenHeader } from '@/components/Screen';
+import { ScreenHeader, Segments } from '@/components/Screen';
 import { FadeIn } from '@/components/Motion';
 import { formatDate } from '@/components/DateField';
 import { cycleIntervals } from '@/features/cycle/prediction';
@@ -15,13 +15,21 @@ import { listWellness, type DailyWellness } from '@/features/wellness/wellnessRe
 import { buildWellnessChanges, buildWellnessPatterns } from '@/features/wellness/wellnessPatterns';
 import { buildWellnessMemory } from '@/features/wellness/wellnessMemory';
 import { listRecentSymptoms, type SymptomEntry, SYMPTOM_LABELS } from '@/features/symptoms/symptomRepository';
+import { Bars, Empty, Panel } from '@/features/insights/Charts';
+import { countBy, variability, weekly } from '@/features/insights/analytics';
+import { ReplayCard } from '@/features/insights/ReplayCard';
+import { DoctorSummaryCard } from '@/features/report/DoctorSummaryCard';
+import { cycleHistory, cycleStats } from '@/features/cycle/analysis';
+import { regionLabel } from '@/features/symptoms/bodyRegions';
+import { withSerializedTransaction } from '@/database/transactions';
 import { toLocalDate, addDays } from '@/lib/date';
 import { listRecentMeals, type MealEntry } from '@/features/wellness/mealRepository';
 import { listCycles, listPeriodDays, type CycleRecord, type PeriodDayRecord } from '@/features/cycle/cycleRepository';
-import { buildCycleReplays, type CycleReplay } from '@/features/cycle/cycleReplay';
 import { listRecentMoodCheckins, type MoodCheckin } from '@/features/wellness/moodCheckinRepository';
 
 const moodLabels: Record<string, string> = { great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', difficult: 'Difficult' };
+const MEMORY_VERSION = '1';
+const moodScore: Record<string, number> = { difficult: 1, low: 2, okay: 3, good: 4, great: 5 };
 const slotOrder: Record<string, number> = { morning: 0, afternoon: 1, evening: 2, night: 3 };
 
 function combineDailyRecords(wellness: DailyWellness[], checkins: MoodCheckin[]): DailyWellness[] {
@@ -67,9 +75,10 @@ export default function InsightsScreen() {
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [periodDaysByCycle, setPeriodDaysByCycle] = useState<Record<number, PeriodDayRecord[]>>({});
   const [loading, setLoading] = useState(true);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [nights, setNights] = useState<{ date: string; value: number }[]>([]);
 
   const refresh = useCallback(async () => {
-    setLoading(true);
     try {
       const [dailyRows, recentMeals, cycleRows, symptomRows, moodRows] = await Promise.all([
         listWellness(db, 365),
@@ -85,6 +94,9 @@ export default function InsightsScreen() {
       setSymptoms(symptomRows);
       setCheckins(moodRows);
       setPeriodDaysByCycle(Object.fromEntries(periodEntries));
+      const saved = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_settings WHERE key = ?', 'hidden_memories');
+      setHidden(saved?.value ? saved.value.split(',') : []);
+      setNights(await db.getAllAsync('SELECT date, quality AS value FROM sleep_logs WHERE quality IS NOT NULL'));
     } catch {
       Alert.alert('Could not load', 'Your private wellness history could not be loaded.');
     } finally {
@@ -105,10 +117,6 @@ export default function InsightsScreen() {
     [recentRecords, periodDaysByCycle],
   );
   const changes = useMemo(() => buildWellnessChanges(dailyRecords, today), [dailyRecords, today]);
-  const replays: CycleReplay[] = useMemo(
-    () => buildCycleReplays(cycles, periodDaysByCycle, wellness, symptoms, checkins),
-    [cycles, periodDaysByCycle, wellness, symptoms, checkins],
-  );
   const memories = useMemo(
     () => buildWellnessMemory(
       patterns,
@@ -120,6 +128,29 @@ export default function InsightsScreen() {
 
   const intervals = cycleIntervals(cycles).slice(-8);
   const periodSymptoms = topPeriodSymptoms(cycles, symptoms);
+  const history = cycleHistory(cycles);
+  const stats = cycleStats(history);
+  const spread = variability(history.map(row => row.cycleDays).filter((days): days is number => days !== null && days >= 15 && days <= 60));
+  const series = (pick: (row: DailyWellness) => number | null) => dailyRecords.flatMap(row => {
+    const value = pick(row);
+    return value === null ? [] : [{ date: row.date, value }];
+  });
+  const moodWeeks = weekly(series(row => row.mood ? moodScore[row.mood] : null), today, 'average');
+  const sleepWeeks = weekly(series(row => row.sleep_minutes === null ? null : row.sleep_minutes / 60), today, 'average');
+  const qualityWeeks = weekly(nights, today, 'average');
+  const energyWeeks = weekly(series(row => row.energy), today, 'average');
+  const waterWeeks = weekly(series(row => row.water_ml || null), today, 'total');
+  const activityWeeks = weekly(series(row => row.activity_minutes), today, 'total');
+  const shownMemories = memories.filter(memory => !hidden.includes(memory.id));
+
+  async function saveHidden(next: string[]) {
+    try {
+      await withSerializedTransaction(db, () => db.runAsync(
+        'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+        'hidden_memories', next.join(','), new Date().toISOString()));
+      setHidden(next);
+    } catch { Alert.alert('Could not save', 'Please try again.'); }
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -127,7 +158,8 @@ export default function InsightsScreen() {
         <Glow />
         <ScreenHeader icon="sparkles" eyebrow="YOUR PATTERNS" title="My Body, My Patterns" subtitle="Drawn only from what you record. These are observations, not a diagnosis." />
         {loading ? <Card><Text style={{ color: colors.muted }}>Loading your history…</Text></Card> : (
-          <>
+          <Segments sections={[
+            { id: 'overview', label: 'Overview', content: <>
             <FadeIn delay={100}>
               <Card style={{ backgroundColor: colors.lilac, gap: 12, borderColor: colors.plum }}>
                 <Text style={{ color: colors.blush, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>LAST 30 DAYS</Text>
@@ -145,46 +177,19 @@ export default function InsightsScreen() {
                 </View>
               </Card>
             </FadeIn>
-
             <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle lengths</Text>
-              {intervals.length ? (
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 150 }}>
-                  {intervals.map(item => (
-                    <View key={item.start} accessible accessibilityLabel={`Cycle from ${formatDate(item.start)}: ${item.days} days`} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
-                      <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700' }}>{item.days}</Text>
-                      <View style={{ width: '70%', maxWidth: 34, height: item.days * 1.7, borderRadius: 10, backgroundColor: colors.plum }} />
-                      <Text style={{ color: colors.muted, fontSize: 10 }}>{item.start.slice(5)}</Text>
-                    </View>
-                  ))}
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Wellness Memory</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>On-device, descriptive observations from your own recent logs. These are not medical conclusions.</Text>
+              {shownMemories.length ? shownMemories.map(memory => (
+                <View key={memory.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, gap: 3 }}>
+                  <Text style={{ color: colors.ink, fontWeight: '700' }}>{memory.title}</Text>
+                  <Text style={{ color: colors.inkSoft, fontSize: 12, lineHeight: 18 }}>{memory.detail}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10 }}>Based on {memory.sampleSize} logged observation(s) · {memory.id === 'mood' || memory.id === 'cycle-energy' || memory.id === 'stress-sleep' ? 'last 30' : 'last 90'} days · method {MEMORY_VERSION} · seen {today}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => saveHidden([...hidden, memory.id])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.blush, fontSize: 12 }}>Not useful, hide this</Text></Pressable>
                 </View>
-              ) : <Text style={{ color: colors.muted, fontSize: 13 }}>Log two periods to see how your cycle length changes.</Text>}
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your personal observations will appear when there are enough recorded entries to support a useful summary.</Text>}
+              {hidden.length ? <Pressable accessibilityRole="button" onPress={() => saveHidden([])} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontSize: 12 }}>Show {hidden.length} hidden observation(s)</Text></Pressable> : null}
             </Card>
-
-            <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Symptoms during your period</Text>
-              {periodSymptoms.length ? periodSymptoms.map(item => (
-                <Text key={item.symptom} style={{ color: colors.inkSoft }}>{SYMPTOM_LABELS[item.symptom]} · {item.days} day(s), average {item.severity}/5</Text>
-              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Symptoms logged on period days will be ranked here.</Text>}
-            </Card>
-
-            <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle Replay</Text>
-              <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>A look back at your three most recent completed cycles, using only information you recorded.</Text>
-              {replays.length ? replays.map(replay => (
-                <View key={replay.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 5 }}>
-                  <Text style={{ color: colors.ink, fontWeight: '700' }}>{replay.startDate} – {replay.endDate}</Text>
-                  <Text style={{ color: colors.plum, fontSize: 12 }}>{replay.durationDays} calendar days · {replay.flowDays} logged flow days · {replay.symptomEntries} symptom entries</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>
-                    {replay.heavyFlowDays} heavy-flow day(s)
-                    {replay.mostLoggedMood ? ' · Most logged mood: ' + moodLabels[replay.mostLoggedMood] : ''}
-                    {replay.averageEnergy !== null ? ' · Average energy: ' + replay.averageEnergy + '/5' : ''}
-                    {replay.averageSleepMinutes !== null ? ' · Average sleep: ' + (replay.averageSleepMinutes / 60).toFixed(1) + ' hrs' : ''}
-                  </Text>
-                </View>
-              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Cycle Replay appears after you have logged and ended a period. Missing days are not filled in.</Text>}
-            </Card>
-
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {[
                 { icon: '💧', label: 'Average logged water', value: patterns.averageWaterMl === null ? '—' : patterns.averageWaterMl + ' ml' },
@@ -197,7 +202,6 @@ export default function InsightsScreen() {
                 <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '700' }}>{item.value}</Text>
               </Card>)}
             </View>
-
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>What changed?</Text>
               <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>Last 30 calendar days compared with the previous 30 days. A comparison appears only when each window has at least three recorded values.</Text>
@@ -221,19 +225,45 @@ export default function InsightsScreen() {
                 ? <Text style={{ color: colors.muted, fontSize: 13 }}>Keep recording your own values. There are not yet enough entries in both 30-day windows to compare them fairly.</Text>
                 : null}
             </Card>
-
+            </> },
+            { id: 'cycles', label: 'Cycle', content: <>
+            <Panel title="Cycle summary">
+              {stats.endedPeriods || stats.measuredCycles ? <>
+                <Text style={{ color: colors.inkSoft }}>Average cycle: {stats.averageCycle ?? 'needs two measured cycles'}{stats.averageCycle ? ' days' : ''}</Text>
+                <Text style={{ color: colors.inkSoft }}>Average period: {stats.averagePeriod ?? 'no end dates yet'}{stats.averagePeriod ? ' days' : ''}</Text>
+                <Text style={{ color: colors.inkSoft }}>Variation: {spread === null ? 'needs three measured cycles' : `${spread} days between shortest and longest`}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>Data: {stats.measuredCycles} measured cycle(s), {stats.endedPeriods} of {cycles.length} period(s) with an end date.</Text>
+              </> : <Empty text="Log a period to start your cycle summary." />}
+            </Panel>
             <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Wellness Memory</Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>On-device, descriptive observations from your own recent logs. These are not medical conclusions.</Text>
-              {memories.length ? memories.map(memory => (
-                <View key={memory.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, gap: 3 }}>
-                  <Text style={{ color: colors.ink, fontWeight: '700' }}>{memory.title}</Text>
-                  <Text style={{ color: colors.inkSoft, fontSize: 12, lineHeight: 18 }}>{memory.detail}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10 }}>Based on {memory.sampleSize} logged observation(s)</Text>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle lengths</Text>
+              {intervals.length ? (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 150 }}>
+                  {intervals.map(item => (
+                    <View key={item.start} accessible accessibilityLabel={`Cycle from ${formatDate(item.start)}: ${item.days} days`} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+                      <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700' }}>{item.days}</Text>
+                      <View style={{ width: '70%', maxWidth: 34, height: item.days * 1.7, borderRadius: 10, backgroundColor: colors.plum }} />
+                      <Text style={{ color: colors.muted, fontSize: 10 }}>{item.start.slice(5)}</Text>
+                    </View>
+                  ))}
                 </View>
-              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your personal observations will appear when there are enough recorded entries to support a useful summary.</Text>}
+              ) : <Text style={{ color: colors.muted, fontSize: 13 }}>Log two periods to see how your cycle length changes.</Text>}
             </Card>
-
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle-day energy</Text>
+              {patterns.periodComparisonAvailable
+                ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Average recorded energy on logged period days: {patterns.periodDayAverageEnergy}/5. On other logged days: {patterns.nonPeriodDayAverageEnergy}/5. This is a personal description, not a prediction.</Text>
+                : <Text style={{ color: colors.muted, fontSize: 13 }}>This comparison appears after at least three different logged days in each group.</Text>}
+            </Card>
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Symptoms during your period</Text>
+              {periodSymptoms.length ? periodSymptoms.map(item => (
+                <Text key={item.symptom} style={{ color: colors.inkSoft }}>{SYMPTOM_LABELS[item.symptom]} · {item.days} day(s), average {item.severity}/5</Text>
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Symptoms logged on period days will be ranked here.</Text>}
+            </Card>
+            <ReplayCard cycles={cycles} periodDays={periodDaysByCycle} symptoms={symptoms} checkins={checkins} wellness={wellness} today={today} />
+            </> },
+            { id: 'feelings', label: 'Feel', content: <>
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Mood overview</Text>
               {patterns.mostLoggedMood ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Most frequently logged: {moodLabels[patterns.mostLoggedMood]}.</Text> : <Text style={{ color: colors.muted, fontSize: 13 }}>No mood entries yet.</Text>}
@@ -244,14 +274,18 @@ export default function InsightsScreen() {
                 </View>
               ))}
             </Card>
-
-            <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Cycle-day energy</Text>
-              {patterns.periodComparisonAvailable
-                ? <Text style={{ color: colors.inkSoft, fontSize: 13 }}>Average recorded energy on logged period days: {patterns.periodDayAverageEnergy}/5. On other logged days: {patterns.nonPeriodDayAverageEnergy}/5. This is a personal description, not a prediction.</Text>
-                : <Text style={{ color: colors.muted, fontSize: 13 }}>This comparison appears after at least three different logged days in each group.</Text>}
-            </Card>
-
+            <Panel title="Mood by week" hint="Average of your recorded moods: 1 difficult, 5 great.">
+              {moodWeeks.length ? <Bars max={5} rows={moodWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="Record a mood to see how it changes." />}
+            </Panel>
+            <Panel title="How often you logged each symptom">
+              {symptoms.length ? <Bars rows={countBy(symptoms, item => SYMPTOM_LABELS[item.symptom]).map(([label, value]) => ({ label, value }))} /> : <Empty text="No symptoms recorded yet." />}
+            </Panel>
+            <Panel title="Where you felt it">
+              {symptoms.some(item => item.location) ? <Bars rows={countBy(symptoms, item => regionLabel(item.location ?? null)).map(([label, value]) => ({ label, value }))} /> : <Empty text="Mark a place on the body map in Track to see it here." />}
+            </Panel>
+            <Panel title="Symptom severity by week">
+              {symptoms.length ? <Bars max={5} rows={weekly(symptoms.map(item => ({ date: item.date, value: item.severity })), today, 'average').map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="Severity appears once you record symptoms." />}
+            </Panel>
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent body journal</Text>
               {symptoms.length ? symptoms.slice(0, 14).map(item => (
@@ -261,17 +295,6 @@ export default function InsightsScreen() {
                 </View>
               )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Symptoms you record in Track will appear here.</Text>}
             </Card>
-
-            <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent meals</Text>
-              {meals.length ? meals.map(meal => (
-                <View key={meal.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 7, gap: 3 }}>
-                  <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>{meal.date} · {meal.meal_type.toUpperCase()}</Text>
-                  <Text style={{ color: colors.ink, fontSize: 13 }}>{meal.description}</Text>
-                </View>
-              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Meal entries you add in Track will appear here.</Text>}
-            </Card>
-
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent Smart Check-ins</Text>
               {checkins.length ? checkins.slice(0, 16).map(entry => (
@@ -282,7 +305,32 @@ export default function InsightsScreen() {
                 </View>
               )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your four daily check-ins will appear here after you start recording them.</Text>}
             </Card>
-
+            </> },
+            { id: 'bodylogs', label: 'Body', content: <>
+            <Panel title="Sleep by week" hint="Average hours on the nights you recorded.">
+              {sleepWeeks.length ? <Bars unit=" h" rows={sleepWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="No sleep recorded in the last 8 weeks." />}
+            </Panel>
+            <Panel title="Sleep quality by week" hint="From 1 poor to 5 great.">
+              {qualityWeeks.length ? <Bars max={5} unit="" rows={qualityWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="Rate a night in Track to see quality." />}
+            </Panel>
+            <Panel title="Energy by week" hint="Average of recorded energy, out of 5.">
+              {energyWeeks.length ? <Bars max={5} unit="" rows={energyWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="No energy recorded in the last 8 weeks." />}
+            </Panel>
+            <Panel title="Water by week" hint="Total of what you logged each week.">
+              {waterWeeks.length ? <Bars unit=" ml" rows={waterWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="No water logged in the last 8 weeks." />}
+            </Panel>
+            <Panel title="Activity by week" hint="Total minutes you logged each week.">
+              {activityWeeks.length ? <Bars unit=" min" rows={activityWeeks.map(week => ({ label: week.start.slice(5), value: week.value }))} /> : <Empty text="No activity logged in the last 8 weeks." />}
+            </Panel>
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Recent meals</Text>
+              {meals.length ? meals.map(meal => (
+                <View key={meal.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 7, gap: 3 }}>
+                  <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>{meal.date} · {meal.meal_type.toUpperCase()}</Text>
+                  <Text style={{ color: colors.ink, fontSize: 13 }}>{meal.description}</Text>
+                </View>
+              )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Meal entries you add in Track will appear here.</Text>}
+            </Card>
             <Card style={{ gap: 9 }}>
               <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>Daily wellness history</Text>
               {wellness.slice(0, 14).map(record => (
@@ -293,7 +341,9 @@ export default function InsightsScreen() {
                 </View>
               ))}
             </Card>
-          </>
+            </> },
+            { id: 'summary', label: 'Doctor', content: <DoctorSummaryCard /> },
+          ]} />
         )}
         <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>Only recorded values are summarized. Missing days are not treated as zero. Comparisons are shown only when there are enough observations and are not medical conclusions.</Text>
       </ScrollView>

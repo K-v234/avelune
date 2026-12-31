@@ -223,6 +223,37 @@ appId: com.avelune.wellness
 - assertVisible: "What counts as one cycle"
 - tapOn: "Insights"
 - takeScreenshot: 08-insights
+- scrollUntilVisible:
+    element:
+      id: "seg-bodylogs"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-bodylogs"
+- scrollUntilVisible:
+    element:
+      text: "Sleep by week"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "seg-summary"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-summary"
+- scrollUntilVisible:
+    element:
+      text: "Preview summary"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Preview summary"
+- scrollUntilVisible:
+    element:
+      text: "Share as PDF"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 14-doctor-summary
 - tapOn: "You"
 - scrollUntilVisible:
     element:
