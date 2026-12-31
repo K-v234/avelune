@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { Glow } from '@/components/Glow';
+import { ScreenHeader, Segments } from '@/components/Screen';
 import { DateField } from '@/components/DateField';
 import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
@@ -66,20 +67,20 @@ export default function TrackScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
         <Glow />
-        <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>CYCLE TRACKING</Text>
-        <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Your period</Text>
-        <Text style={{ color: colors.muted, lineHeight: 21 }}>Record period dates and flow, or correct an earlier entry. Your records stay on this device.</Text>
+        <ScreenHeader icon="add-circle" eyebrow="DAILY LOG" title="Track your day" subtitle="Pick a date, then log what matters. Everything stays on this phone." />
 
         <Card style={{ gap: 9 }}>
           <DateField label="Date to record" value={selectedDate} onChange={setSelectedDate} />
         </Card>
 
+        <Segments sections={[
+          { id: 'period', label: 'Period', content: (<>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Flow level for the selected date</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {flowOptions.map(option => (
-              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ borderRadius: 20, paddingVertical: 10, paddingHorizontal: 13, backgroundColor: flow === option.value ? colors.plum : colors.lilac }}>
-                <Text style={{ color: flow === option.value ? 'white' : colors.plum, fontWeight: '600', fontSize: 12 }}>{option.label}</Text>
+              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ flexGrow: 1, alignItems: 'center', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10, backgroundColor: flow === option.value ? colors.plum : colors.lilac }}>
+                <Text style={{ color: flow === option.value ? 'white' : colors.ink, fontWeight: '600', fontSize: 12, textAlign: 'center' }}>{'💧'.repeat(flowOptions.indexOf(option) + 1)}{'\n'}{option.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -135,10 +136,14 @@ export default function TrackScreen() {
           }) : <Text style={{ color: colors.muted, fontSize: 13 }}>No period records yet. Your history will appear here.</Text>}
         </Card>
         <PeriodManagerCard cycles={cycles} onChanged={refresh} />
-        <SmartCheckinCard date={selectedDate} />
-        <SymptomTrackerCard date={selectedDate} />
-        <DailyWellnessCard date={selectedDate} />
-        <MealJournalCard date={selectedDate} />
+          </>) },
+          { id: 'feel', label: 'Check-in', content: <SmartCheckinCard date={selectedDate} /> },
+          { id: 'body', label: 'Body & meals', content: (<>
+            <SymptomTrackerCard date={selectedDate} />
+            <DailyWellnessCard date={selectedDate} />
+            <MealJournalCard date={selectedDate} />
+          </>) },
+        ]} />
         <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>Cycle tracking is for personal wellness. Estimates are not medical advice or a reliable method of contraception.</Text>
       </ScrollView>
     </SafeAreaView>

@@ -5,6 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { Glow } from '@/components/Glow';
+import { ScreenHeader } from '@/components/Screen';
+import { FadeIn } from '@/components/Motion';
+import { formatDate } from '@/components/DateField';
 import { colors, spacing } from '@/constants/theme';
 import { addDays, daysBetween, parseLocalDate, toLocalDate } from '@/lib/date';
 import { buildForecast } from '@/features/cycle/prediction';
@@ -79,10 +82,9 @@ export default function CalendarScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
         <Glow />
-        <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1 }}>YOUR HISTORY</Text>
-        <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>Cycle calendar</Text>
-        <Text style={{ color: colors.muted, lineHeight: 21 }}>Explore your month and the dates you have logged. Predictions appear only after enough history is available.</Text>
+        <ScreenHeader icon="calendar" eyebrow="YOUR HISTORY" title="Cycle calendar" subtitle="Rose is your period, teal the estimated fertile days, amber estimated ovulation." />
 
+        <FadeIn delay={100}>
         <Card style={{ gap: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Pressable accessibilityLabel="Previous month" onPress={() => setMonth(value => shiftMonth(value, -1))} style={{ padding: 9 }}><Text style={{ color: colors.plum, fontSize: 20 }}>‹</Text></Pressable>
@@ -98,10 +100,12 @@ export default function CalendarScreen() {
                 const inMonth = date.slice(0, 7) === month.slice(0, 7);
                 const isSelected = selectedDate === date;
                 const kind = kindOf(date);
+                const fill = kind ? { period: colors.blush, predicted: '#FF6FA540', ovulation: colors.amber, fertile: '#45E0C833' }[kind] : 'transparent';
                 return (
-                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, minHeight: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: isSelected ? colors.plum : 'transparent', opacity: inMonth ? 1 : 0.35 }}>
-                    <Text style={{ color: isSelected ? '#FFFFFF' : colors.ink, fontSize: 13, fontWeight: date === today ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
-                    <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3, backgroundColor: kind ? kindColor[kind] : 'transparent' }} />
+                  <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', opacity: inMonth ? 1 : 0.3 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: isSelected ? 2 : date === today ? 1 : 0, borderColor: isSelected ? colors.ink : colors.plum }}>
+                      <Text style={{ color: kind === 'period' || kind === 'ovulation' ? colors.background : colors.ink, fontSize: 14, fontWeight: date === today || isSelected ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
+                    </View>
                   </Pressable>
                 );
               })}
@@ -111,10 +115,12 @@ export default function CalendarScreen() {
             {(Object.keys(kindText) as (keyof typeof kindText)[]).map(key => <Text key={key} style={{ color: kindColor[key], fontSize: 11 }}>● {kindText[key]}</Text>)}
           </View>
           <View style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 12, gap: 4 }}>
-            <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>{selectedDate}</Text>
+            <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>{formatDate(selectedDate)}</Text>
             <Text style={{ color: colors.ink, fontSize: 13 }}>{selectedFlow ? 'Recorded flow: ' + selectedFlow : selectedKind ? kindText[selectedKind] : 'Nothing recorded or estimated for this date.'}</Text>
           </View>
         </Card>
+
+        </FadeIn>
 
         <Card style={{ backgroundColor: colors.lilac, gap: 8 }}>
           <Text style={{ color: colors.plum, fontWeight: '700' }}>PERSONAL CYCLE PATTERN</Text>
@@ -123,7 +129,7 @@ export default function CalendarScreen() {
           {estimate ? (
             <View style={{ marginTop: 8, padding: 13, borderRadius: 13, backgroundColor: colors.surface }}>
               <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '700' }}>ROUGH NEXT-PERIOD ESTIMATE</Text>
-              <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700', marginTop: 5 }}>{estimate.date}</Text>
+              <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700', marginTop: 5 }}>{formatDate(estimate.date)}</Text>
               <Text style={{ color: colors.muted, fontSize: 11, marginTop: 5 }}>Based on {estimate.basedOn} recent cycle interval(s). This is an estimate, not a guarantee.</Text>
             </View>
           ) : null}
@@ -135,10 +141,16 @@ export default function CalendarScreen() {
             const loggedDays = days[cycle.id] ?? [];
             const duration = cycle.end_date ? daysBetween(cycle.start_date, cycle.end_date) + 1 : null;
             return (
-              <View key={cycle.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 6 }}>
-                <Text style={{ color: colors.ink, fontWeight: '700' }}>{cycle.start_date}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{cycle.end_date ? `Through ${cycle.end_date}` : 'Currently in progress'}</Text>
-                <Text style={{ color: colors.plum, fontSize: 12 }}>{loggedDays.length} logged day(s){duration !== null ? ` · ${duration} calendar day(s)` : ''}</Text>
+              <View key={cycle.id} style={{ flexDirection: 'row', gap: 14 }}>
+                <View style={{ alignItems: 'center', width: 12 }}>
+                  <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: colors.blush }} />
+                  <View style={{ flex: 1, width: 2, backgroundColor: colors.line }} />
+                </View>
+                <View style={{ flex: 1, paddingBottom: 14, gap: 4 }}>
+                  <Text style={{ color: colors.ink, fontWeight: '700' }}>{formatDate(cycle.start_date)}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{cycle.end_date ? `Through ${formatDate(cycle.end_date)}` : 'Currently in progress'}</Text>
+                  <Text style={{ color: colors.plum, fontSize: 12 }}>{loggedDays.length} logged day(s){duration !== null ? ` · ${duration} calendar day(s)` : ''}</Text>
+                </View>
               </View>
             );
           }) : <Text style={{ color: colors.muted, fontSize: 13 }}>Your period records will appear here after you log them in Track.</Text>}

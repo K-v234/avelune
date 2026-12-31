@@ -67,6 +67,9 @@ appId: com.avelune.wellness
 - assertVisible: "You are loved"
 - takeScreenshot: 05-note-opened
 - tapOn: "Track"
+- takeScreenshot: 06-track
+- tapOn:
+    id: "seg-feel"
 - scrollUntilVisible:
     element:
       text: "Smart check-in"
@@ -99,6 +102,13 @@ appId: com.avelune.wellness
 - assertVisible: "1 of 4 time slots recorded for this date.*"
 - scrollUntilVisible:
     element:
+      id: "seg-body"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-body"
+- scrollUntilVisible:
+    element:
       text: "Body journal · symptoms"
     direction: DOWN
     timeout: 15000
@@ -116,17 +126,35 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 20000
 - assertVisible: "Cramps · 3/5"
+- tapOn: "Calendar"
+- takeScreenshot: 07-calendar
+- tapOn: "Insights"
+- takeScreenshot: 08-insights
 - tapOn: "Profile"
 - scrollUntilVisible:
     element:
-      text: "Run encrypted backup self-test"
+      id: "seg-privacy"
     direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-privacy"
+- scrollUntilVisible:
+    element:
+      text: "Run encrypted backup self-test"
+    direction: DOWN
     timeout: 15000
 - tapOn: "Run encrypted backup self-test"
 - extendedWaitUntil:
     visible: "Encrypted backup test passed"
     timeout: 60000
 - tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: "seg-records"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-records"
 - scrollUntilVisible:
     element:
       text: "Doctor visit preparation"
@@ -137,6 +165,30 @@ appId: com.avelune.wellness
       text: "Personal knowledge library"
     direction: DOWN
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "seg-remind"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-remind"
+- scrollUntilVisible:
+    element:
+      text: "Daily reminders"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "reminder-breakfast"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: "reminder-breakfast"
+- assertVisible: "Breakfast check-in · On"
+- tapOn:
+    id: "reminder-breakfast"
+- assertVisible: "Breakfast check-in · Off"
 - scrollUntilVisible:
     element:
       text: "Gentle Mode"
@@ -156,21 +208,11 @@ appId: com.avelune.wellness
 - assertVisible: "Standard delivery is selected"
 - scrollUntilVisible:
     element:
-      text: "Daily reminders"
-    direction: DOWN
-    timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "reminder-breakfast"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+      id: "seg-privacy"
+    direction: UP
+    timeout: 30000
 - tapOn:
-    id: "reminder-breakfast"
-- assertVisible: "Breakfast check-in · On"
-- tapOn:
-    id: "reminder-breakfast"
-- assertVisible: "Breakfast check-in · Off"
+    id: "seg-privacy"
 - scrollUntilVisible:
     element:
       text: "Delete all my data"

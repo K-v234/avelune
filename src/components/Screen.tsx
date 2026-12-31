@@ -1,0 +1,44 @@
+import { ReactNode, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '@/constants/theme';
+import { FadeIn } from './Motion';
+
+type Icon = keyof typeof Ionicons.glyphMap;
+
+export function ScreenHeader({ icon, eyebrow, title, subtitle }: { icon: Icon; eyebrow: string; title: string; subtitle: string }) {
+  return (
+    <FadeIn style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
+          <Ionicons name={icon} size={21} color={colors.blush} />
+        </View>
+        <Text style={{ color: colors.blush, fontSize: 12, fontWeight: '800', letterSpacing: 2 }}>{eyebrow}</Text>
+      </View>
+      <Text style={{ color: colors.ink, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>{title}</Text>
+      <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>{subtitle}</Text>
+    </FadeIn>
+  );
+}
+
+/** Pill switcher. Hidden panes stay mounted so half-typed entries are not lost. */
+export function Segments({ sections }: { sections: { id: string; label: string; content: ReactNode }[] }) {
+  const [active, setActive] = useState(sections[0].id);
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', padding: 5, gap: 4, borderRadius: 30, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
+        {sections.map(section => {
+          const selected = section.id === active;
+          return (
+            <Pressable key={section.id} testID={`seg-${section.id}`} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setActive(section.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 24, backgroundColor: selected ? colors.plumDark : 'transparent' }}>
+              <Text numberOfLines={1} style={{ color: selected ? '#FFFFFF' : colors.muted, fontSize: 12, fontWeight: '700' }}>{section.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {sections.map(section => (
+        <View key={section.id} style={{ display: section.id === active ? 'flex' : 'none', gap: 16 }}>{section.content}</View>
+      ))}
+    </View>
+  );
+}
