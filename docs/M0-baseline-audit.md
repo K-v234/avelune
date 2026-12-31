@@ -45,3 +45,7 @@ Done: sleep times and quality, activity type and intensity, water entries with o
 ## M5 Insights
 
 Tabbed analytics, day-by-day Cycle Replay, hideable Wellness Memory, doctor summary PDF (expo-print). PDF export needs a check on a real phone.
+
+## M6 Assistant
+
+On-device rule engine with record permissions, evidence and history. No language model or trained ML: a local model would add hundreds of MB and there is no data to validate ML.
