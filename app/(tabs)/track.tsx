@@ -9,6 +9,7 @@ import { ScreenHeader, Segments } from '@/components/Screen';
 import { DateField } from '@/components/DateField';
 import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
+import { TrackersCard } from '@/features/trackers/TrackersCard';
 import { JournalCard } from '@/features/journal/JournalCard';
 import { MealJournalCard } from '@/features/wellness/MealJournalCard';
 import { SymptomTrackerCard } from '@/features/symptoms/SymptomTrackerCard';
@@ -31,6 +32,8 @@ export default function TrackScreen() {
   const [selectedDate, setSelectedDate] = useState<string>(toLocalDate(new Date()));
   const [selectedCycleId, setSelectedCycleId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion(value => value + 1), []);
   const [jump, setJump] = useState<{ section: string; at: string } | null>(null);
   // Whichever asked last wins: a tile here or a quick action on Today.
   useEffect(() => { if (params.section) setJump({ section: params.section, at: params.at ?? '' }); }, [params.section, params.at]);
@@ -154,7 +157,8 @@ export default function TrackScreen() {
           { id: 'feel', label: 'Check-in', content: <SmartCheckinCard date={selectedDate} /> },
           { id: 'body', label: 'Body', content: (<>
             <SymptomTrackerCard date={selectedDate} />
-            <DailyWellnessCard date={selectedDate} />
+            <TrackersCard date={selectedDate} version={version} onChanged={bump} />
+            <DailyWellnessCard date={selectedDate} version={version} onChanged={bump} />
             <MealJournalCard date={selectedDate} />
           </>) },
           { id: 'journal', label: 'Journal', content: <JournalCard date={selectedDate} /> },

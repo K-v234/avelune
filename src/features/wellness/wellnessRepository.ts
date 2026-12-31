@@ -130,6 +130,7 @@ export async function addWater(db: SQLiteDatabase, amountMl: number, date = toLo
       activityMinutes: existing?.activity_minutes,
       note: existing?.note,
     });
+    await db.runAsync('INSERT INTO water_logs (date, amount_ml, created_at) VALUES (?, ?, ?)', date, amountMl, new Date().toISOString());
   });
   return total;
 }

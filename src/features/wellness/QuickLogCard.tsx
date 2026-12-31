@@ -37,7 +37,7 @@ export function QuickLogCard({ onSaved }: { onSaved: () => Promise<void> }) {
     const date = toLocalDate(new Date());
     const slot = currentSlot(new Date().getHours());
     const existing = (await listMoodCheckinsForDate(db, date)).find(item => item.slot === slot);
-    await saveMoodCheckin(db, { date, slot, mood, energy: existing?.energy, stress: existing?.stress, note: existing?.note });
+    await saveMoodCheckin(db, { date, slot, mood, energy: existing?.energy, stress: existing?.stress, note: existing?.note, intensity: existing?.mood === mood ? existing.intensity : null });
     return `Saved: feeling ${label.toLowerCase()} this ${slot}.`;
   });
 

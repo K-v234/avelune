@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 8;
+export const DATABASE_SCHEMA_VERSION = 9;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -47,7 +47,8 @@ export const INITIAL_SCHEMA = `
     meal_type TEXT NOT NULL CHECK (meal_type IN ('breakfast', 'lunch', 'dinner', 'snack')),
     description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 240),
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    time TEXT CHECK (time IS NULL OR length(time) = 5)
   );
   CREATE INDEX IF NOT EXISTS idx_meal_entries_date ON meal_entries(date, id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_cycles_single_active ON cycles((1)) WHERE end_date IS NULL;
@@ -95,6 +96,7 @@ export const INITIAL_SCHEMA = `
     note TEXT CHECK (note IS NULL OR length(note) <= 500),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    intensity INTEGER CHECK (intensity IS NULL OR intensity BETWEEN 1 AND 5),
     UNIQUE(date, slot)
   );
   CREATE INDEX IF NOT EXISTS idx_mood_checkins_date_slot ON mood_checkins(date, slot);
@@ -108,7 +110,28 @@ export const INITIAL_SCHEMA = `
     updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_journal_entries_date ON journal_entries(date, id);
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '8')
+  CREATE TABLE IF NOT EXISTS sleep_logs (
+    date TEXT PRIMARY KEY NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    quality INTEGER CHECK (quality IS NULL OR quality BETWEEN 1 AND 5),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500)
+  );
+  CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (length(trim(type)) BETWEEN 1 AND 60),
+    minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND 1440),
+    intensity TEXT NOT NULL CHECK (intensity IN ('gentle', 'moderate', 'vigorous')),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500)
+  );
+  CREATE TABLE IF NOT EXISTS water_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    amount_ml INTEGER NOT NULL CHECK (amount_ml BETWEEN 1 AND 3000),
+    created_at TEXT NOT NULL
+  );
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '9')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -240,6 +263,33 @@ export const MIGRATIONS: Record<number, string> = {
     ALTER TABLE symptom_entries ADD COLUMN location TEXT CHECK (location IS NULL OR length(location) <= 40);
     ALTER TABLE symptom_entries ADD COLUMN duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440);
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '8')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  8: `
+    CREATE TABLE IF NOT EXISTS sleep_logs (
+      date TEXT PRIMARY KEY NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      quality INTEGER CHECK (quality IS NULL OR quality BETWEEN 1 AND 5),
+      note TEXT CHECK (note IS NULL OR length(note) <= 500)
+    );
+    CREATE TABLE IF NOT EXISTS activity_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      type TEXT NOT NULL CHECK (length(trim(type)) BETWEEN 1 AND 60),
+      minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND 1440),
+      intensity TEXT NOT NULL CHECK (intensity IN ('gentle', 'moderate', 'vigorous')),
+      note TEXT CHECK (note IS NULL OR length(note) <= 500)
+    );
+    CREATE TABLE IF NOT EXISTS water_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      amount_ml INTEGER NOT NULL CHECK (amount_ml BETWEEN 1 AND 3000),
+      created_at TEXT NOT NULL
+    );
+    ALTER TABLE mood_checkins ADD COLUMN intensity INTEGER CHECK (intensity IS NULL OR intensity BETWEEN 1 AND 5);
+    ALTER TABLE meal_entries ADD COLUMN time TEXT CHECK (time IS NULL OR length(time) = 5);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '9')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };

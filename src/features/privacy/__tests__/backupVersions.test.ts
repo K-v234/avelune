@@ -9,7 +9,12 @@ describe('restoring older backups', () => {
     expect(old.journal_entries).toBeUndefined();
     expect(old.symptom_entries).toEqual(['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at']);
   });
-  it('expects everything from a version 8 backup', () => {
+  it('reads a version 8 backup without the tracker tables', () => {
+    expect(columnsForVersion(8).water_logs).toBeUndefined();
+    expect(columnsForVersion(8).meal_entries).not.toContain('time');
+    expect(columnsForVersion(9).water_logs).toBeDefined();
+  });
+  it('keeps the version 8 journal', () => {
     expect(columnsForVersion(8).symptom_entries).toContain('location');
     expect(columnsForVersion(8).journal_entries).toBeDefined();
   });

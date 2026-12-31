@@ -61,7 +61,7 @@ class SchemaMigrationTests(unittest.TestCase):
         db = self.connect()
         db.executescript(INITIAL_SCHEMA)
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        expected = {"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins", "journal_entries"}
+        expected = {"app_meta", "profile", "app_settings", "cycles", "period_days", "daily_wellness", "meal_entries", "symptom_entries", "doctor_visit_notes", "knowledge_entries", "mood_checkins", "journal_entries", "sleep_logs", "activity_logs", "water_logs"}
         self.assertTrue(expected.issubset(tables))
         self.assertEqual(db.execute("SELECT value FROM app_meta WHERE key='schema_version'").fetchone()[0], str(CURRENT_VERSION))
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
@@ -92,7 +92,7 @@ class SchemaMigrationTests(unittest.TestCase):
         fresh = self.connect()
         fresh.executescript(INITIAL_SCHEMA)
         upgraded = self.upgrade(self.build_version(7), 7)
-        for table in ("symptom_entries", "journal_entries"):
+        for table in ("symptom_entries", "journal_entries", "mood_checkins", "meal_entries", "sleep_logs", "activity_logs", "water_logs"):
             names = lambda db: [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
             self.assertEqual(names(upgraded), names(fresh))
         self.assertEqual(upgraded.execute("SELECT severity, location FROM symptom_entries").fetchone(), (3, None))

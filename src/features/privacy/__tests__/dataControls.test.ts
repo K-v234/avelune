@@ -26,6 +26,9 @@ describe('delete all personal data', () => {
     expect(calls.at(-2)).toBe('COMMIT');
     expect(calls.at(-1)).toBe('PRAGMA wal_checkpoint(TRUNCATE);');
     expect(calls.filter(sql => sql.startsWith('DELETE FROM'))).toEqual([
+      'DELETE FROM "sleep_logs";',
+      'DELETE FROM "activity_logs";',
+      'DELETE FROM "water_logs";',
       'DELETE FROM "journal_entries";',
       'DELETE FROM "mood_checkins";',
       'DELETE FROM "symptom_entries";',

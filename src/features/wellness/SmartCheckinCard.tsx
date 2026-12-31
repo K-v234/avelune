@@ -26,12 +26,13 @@ export function SmartCheckinCard({ date }: { date: string }) {
   const [energy, setEnergy] = useState('');
   const [stress, setStress] = useState('');
   const [note, setNote] = useState('');
+  const [intensity, setIntensity] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   const hydrate = useCallback((selected: CheckinSlot, entries: MoodCheckin[]) => {
     const entry = entries.find(item => item.slot === selected);
     setMood(entry?.mood ?? null); setEnergy(entry?.energy == null ? '' : String(entry.energy));
-    setStress(entry?.stress == null ? '' : String(entry.stress)); setNote(entry?.note ?? '');
+    setStress(entry?.stress == null ? '' : String(entry.stress)); setNote(entry?.note ?? ''); setIntensity(entry?.intensity ?? null);
   }, []);
   const refresh = useCallback(async () => {
     const entries = await listMoodCheckinsForDate(db, date);
@@ -47,7 +48,7 @@ export function SmartCheckinCard({ date }: { date: string }) {
     if (!mood) { Alert.alert('Choose your mood', 'Select how you feel. Energy and stress are optional.'); return; }
     setBusy(true);
     try {
-      await saveMoodCheckin(db, { date, slot, mood, energy: score(energy), stress: score(stress), note });
+      await saveMoodCheckin(db, { date, slot, mood, energy: score(energy), stress: score(stress), note, intensity });
       await refresh();
       Alert.alert('Check-in saved', `${CHECKIN_SLOTS.find(item => item.value === slot)?.label} check-in saved on this device.`);
     } catch (error) { Alert.alert('Could not save check-in', error instanceof Error ? error.message : 'Please try again.'); }
@@ -90,6 +91,10 @@ export function SmartCheckinCard({ date }: { date: string }) {
       {moods.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: mood === item.value }} onPress={() => setMood(item.value)} style={{ padding: 9, borderRadius: 18, backgroundColor: mood === item.value ? colors.plumDark : colors.lilac }}>
         <Text style={{ color: mood === item.value ? '#FFFFFF' : colors.plum, fontSize: 12, fontWeight: '600' }}>{item.label}</Text>
       </Pressable>)}
+    </View>
+    <Text style={{ color: colors.ink, fontSize: 12 }}>How intense is that feeling? (optional)</Text>
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {[1, 2, 3, 4, 5].map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Mood intensity ${value}`} accessibilityState={{ selected: intensity === value }} onPress={() => setIntensity(intensity === value ? null : value)} style={{ flex: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 12, backgroundColor: intensity === value ? colors.plumDark : colors.lilac }}><Text style={{ color: intensity === value ? '#FFFFFF' : colors.ink }}>{value}</Text></Pressable>)}
     </View>
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <View style={{ flex: 1, gap: 5 }}>
