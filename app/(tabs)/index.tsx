@@ -1,9 +1,15 @@
-import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Fragment, useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
+import { CustomiseCard } from '@/features/today/CustomiseCard';
+import { greeting, promptFor, ritualFor } from '@/features/today/daily';
+import { ACTIONS, DEFAULT_LAYOUT, dismissRitual, loadLayout, METRICS, ritualDismissed, saveLayout, type ActionId, type MetricId, type SectionId, type TodayLayout } from '@/features/today/layout';
+import { listRecentSymptoms, listSymptomsForDate, SYMPTOM_LABELS, type SymptomEntry } from '@/features/symptoms/symptomRepository';
+import { listRecentMeals, type MealEntry } from '@/features/wellness/mealRepository';
 import { BreathingCard } from '@/components/BreathingCard';
 import { Glow } from '@/components/Glow';
 import { FadeIn } from '@/components/Motion';
@@ -16,9 +22,9 @@ import { CycleRing } from '@/features/cycle/CycleRing';
 import { buildForecast, PHASE_INFO } from '@/features/cycle/prediction';
 import { getFlag } from '@/features/lock/settings';
 import { syncPeriodAlert } from '@/features/reminders/notificationService';
-import { colors, spacing } from '@/constants/theme';
+import { colors, headingFont, spacing } from '@/constants/theme';
 import { listCycles, type CycleRecord } from '@/features/cycle/cycleRepository';
-import { getWellnessForDate, type DailyWellness } from '@/features/wellness/wellnessRepository';
+import { getWellnessForDate, saveWellness, type DailyWellness } from '@/features/wellness/wellnessRepository';
 import { listMoodCheckinsForDate, type MoodCheckin } from '@/features/wellness/moodCheckinRepository';
 import { toLocalDate, type LocalDate } from '@/lib/date';
 
@@ -26,7 +32,7 @@ const moodLabels: Record<string, string> = {
   great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', difficult: 'Difficult',
 };
 
-export default function HomeScreen() {
+export default function TodayScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [wellness, setWellness] = useState<DailyWellness | null>(null);
@@ -34,6 +40,12 @@ export default function HomeScreen() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<LoveNote[]>([]);
+  const [layout, setLayout] = useState<TodayLayout>(DEFAULT_LAYOUT);
+  const [ritualDone, setRitualDone] = useState(false);
+  const [symptoms, setSymptoms] = useState<SymptomEntry[]>([]);
+  const [recentSymptoms, setRecentSymptoms] = useState<SymptomEntry[]>([]);
+  const [meals, setMeals] = useState<MealEntry[]>([]);
+  const [reflection, setReflection] = useState('');
   const today = toLocalDate(new Date());
 
   const refresh = useCallback(async () => {
@@ -49,6 +61,12 @@ export default function HomeScreen() {
       setWellness(dailyRecord);
       setMoodCheckins(checkins);
       setNotes(await listNotes(db));
+      setLayout(await loadLayout(db));
+      setRitualDone(await ritualDismissed(db, today));
+      setSymptoms(await listSymptomsForDate(db, today));
+      setRecentSymptoms(await listRecentSymptoms(db, 3));
+      setMeals(await listRecentMeals(db, 3));
+      setReflection(dailyRecord?.note ?? '');
       if (await getFlag(db, 'period_alert')) {
         await syncPeriodAlert(buildForecast(cycleRecords, today)?.nextStart ?? null).catch(() => undefined);
       }
@@ -68,24 +86,49 @@ export default function HomeScreen() {
     : forecast.lateDays > 0 ? `${forecast.lateDays} day(s) past the estimate`
     : forecast.daysUntilNext === 0 ? 'Period estimated today'
     : `Period in about ${forecast.daysUntilNext} day(s)`;
-  const hasCheckIn = Boolean(moodCheckins.length || wellness && (
-    wellness.mood || wellness.energy !== null || wellness.stress !== null ||
-    wellness.water_ml > 0 || wellness.sleep_minutes !== null ||
-    wellness.activity_minutes !== null || wellness.note
-  ));
+  const latestMood = moodCheckins[moodCheckins.length - 1]?.mood ?? wellness?.mood;
+  const stress = wellness?.stress ?? [...moodCheckins].reverse().find(item => item.stress !== null)?.stress ?? null;
+  const values: Record<MetricId, string> = {
+    mood: latestMood ? moodLabels[latestMood] : 'Not logged',
+    water: wellness?.water_ml ? `${wellness.water_ml} ml` : 'Not logged',
+    sleep: wellness?.sleep_minutes != null ? `${(wellness.sleep_minutes / 60).toFixed(1)} hrs` : 'Not logged',
+    energy: energy != null ? `${energy} / 5` : 'Not logged',
+    stress: stress != null ? `${stress} / 5` : 'Not logged',
+    activity: wellness?.activity_minutes != null ? `${wellness.activity_minutes} min` : 'Not logged',
+    symptoms: symptoms.length ? symptoms.map(item => SYMPTOM_LABELS[item.symptom]).join(', ') : 'Not logged',
+  };
+  const recent = [
+    ...recentSymptoms.map(item => ({ key: `s${item.id}`, date: item.date, text: `${SYMPTOM_LABELS[item.symptom]} · ${item.severity}/5` })),
+    ...meals.map(item => ({ key: `m${item.id}`, date: item.date, text: `${item.meal_type}: ${item.description}` })),
+    ...cycles.slice(0, 2).map(item => ({ key: `c${item.id}`, date: item.start_date, text: 'Period started' })),
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 18 }}>
-        <Glow />
-        <View style={{ gap: 5 }}>
-          <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600', letterSpacing: 1 }}>AVELUNE · YOUR WELLNESS SPACE</Text>
-          <Text style={{ color: colors.ink, fontSize: 30, fontWeight: '700' }}>{displayName ? `Hello, ${displayName}` : 'Hello there'}</Text>
-          <Text style={{ color: colors.muted, fontSize: 15 }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · A little space to check in with yourself.</Text>
-        </View>
-
-        {note ? <NoteReveal note={note} /> : null}
-
+  const open = (id: ActionId) => {
+    if (id === 'insights') { router.push('/(tabs)/insights'); return; }
+    router.push({ pathname: '/(tabs)/track', params: { section: id === 'checkin' ? 'feel' : id, at: String(Date.now()) } });
+  };
+  const changeLayout = (next: TodayLayout) => {
+    setLayout(next);
+    saveLayout(db, next).catch(() => Alert.alert('Could not save layout', 'Please try again.'));
+  };
+  const saveReflection = async () => {
+    try {
+      const current = await getWellnessForDate(db, today as LocalDate);
+      await saveWellness(db, {
+        date: today, mood: current?.mood, energy: current?.energy, stress: current?.stress, waterMl: current?.water_ml ?? 0,
+        sleepMinutes: current?.sleep_minutes, activityMinutes: current?.activity_minutes, note: reflection,
+      });
+      await refresh();
+      Alert.alert('Reflection saved', 'It is kept as today\'s note on this phone.');
+    } catch (error) {
+      Alert.alert('Could not save', error instanceof Error ? error.message : 'Please try again.');
+    }
+  };
+  const title = (text: string) => <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700' }}>{text}</Text>;
+  const section = (id: SectionId) => {
+    switch (id) {
+      case 'notes': return note ? <NoteReveal note={note} /> : null;
+      case 'cycle': return (
         <FadeIn>
         <Card variant="hero" style={{ padding: 22, gap: 12 }}>
           {forecast ? <CycleRing forecast={forecast} /> : null}
@@ -105,65 +148,87 @@ export default function HomeScreen() {
           </Pressable>
         </Card>
         </FadeIn>
-
+      );
+      case 'checkin': return (
         <FadeIn delay={120}><QuickLogCard onSaved={refresh} /></FadeIn>
-
-        {forecast ? (
+      );
+      case 'phase': return (
+        forecast ? (
           <Card style={{ gap: 8 }}>
             <Text style={{ color: colors.plum, fontWeight: '700' }}>TODAY · {PHASE_INFO[forecast.phase].title.toUpperCase()}</Text>
             {PHASE_INFO[forecast.phase].tips.map(tip => <Text key={tip} style={{ color: colors.inkSoft, lineHeight: 21 }}>• {tip}</Text>)}
           </Card>
+        ) : null
+      );
+      case 'snapshot': return layout.metrics.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {layout.metrics.map(metric => (
+            <Card key={metric} style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
+              <Text style={{ color: colors.muted, fontSize: 11 }}>{METRICS[metric]}</Text>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700' }}>{values[metric]}</Text>
+            </Card>
+          ))}
+        </View>
+      ) : null;
+      case 'ritual': return ritualDone ? null : (
+        <Card style={{ gap: 10 }}>
+          {title('Daily ritual')}
+          <Text style={{ color: colors.inkSoft, lineHeight: 21 }}>{ritualFor(today)}</Text>
+          <Pressable accessibilityRole="button" onPress={() => { setRitualDone(true); dismissRitual(db, today).catch(() => undefined); }} style={{ minHeight: 48, justifyContent: 'center' }}>
+            <Text style={{ color: colors.plum, fontWeight: '700' }}>Done for today</Text>
+          </Pressable>
+        </Card>
+      );
+      case 'reflection': return (
+        <Card style={{ gap: 10 }}>
+          {title('Reflection')}
+          <Text style={{ color: colors.inkSoft }}>{promptFor(today)}</Text>
+          <TextInput value={reflection} onChangeText={setReflection} maxLength={500} multiline accessibilityLabel="Today's reflection" placeholder="A few words…" placeholderTextColor={colors.muted} style={{ minHeight: 70, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 12 }} />
+          <Pressable accessibilityRole="button" onPress={saveReflection} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Save reflection</Text></Pressable>
+        </Card>
+      );
+      case 'comfort': return (<View style={{ gap: 18 }}><CareCard /><BreathingCard /></View>);
+      case 'recent': return (
+        <Card style={{ gap: 8 }}>
+          {title('Recent activity')}
+          {recent.length ? recent.map(item => (
+            <Pressable key={item.key} accessibilityRole="button" onPress={() => router.push('/(tabs)/track')} style={{ minHeight: 48, justifyContent: 'center' }}>
+              <Text style={{ color: colors.inkSoft }}>{formatDate(item.date)} · {item.text}</Text>
+            </Pressable>
+          )) : <Text style={{ color: colors.muted }}>Your latest periods, symptoms and meals will appear here.</Text>}
+        </Card>
+      );
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 18 }}>
+        <Glow />
+        <View style={{ gap: 5 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
+              <Ionicons name="person" size={20} color={colors.blush} />
+            </Pressable>
+          </View>
+          <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{greeting(new Date().getHours())}{displayName ? `, ${displayName}` : ''}</Text>
+        </View>
+
+        {layout.actions.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {layout.actions.map(id => (
+              <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Quick action ${ACTIONS[id]}`} onPress={() => open(id)} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plumDark }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>+ {ACTIONS[id]}</Text>
+              </Pressable>
+            ))}
+          </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: colors.ink, fontSize: 19, fontWeight: '700' }}>Today's check-in</Text>
-          <Pressable onPress={() => router.push('/(tabs)/track')}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '700' }}>Update →</Text></Pressable>
-        </View>
-        {loading ? <Card><Text style={{ color: colors.muted }}>Loading today's entries…</Text></Card> : (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
-                <Text style={{ fontSize: 21 }}>🌿</Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Mood</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{(moodCheckins[moodCheckins.length - 1]?.mood ?? wellness?.mood) ? moodLabels[(moodCheckins[moodCheckins.length - 1]?.mood ?? wellness?.mood)!] : 'Not logged'}</Text>
-              </Card>
-              <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
-                <Text style={{ fontSize: 21 }}>💧</Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Water</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{wellness?.water_ml ?? 0} ml</Text>
-              </Card>
-              <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
-                <Text style={{ fontSize: 21 }}>🌙</Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Sleep</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{wellness?.sleep_minutes != null ? (wellness.sleep_minutes / 60).toFixed(1) + ' hrs' : 'Not logged'}</Text>
-              </Card>
-              <Card style={{ flexGrow: 1, flexBasis: '44%', gap: 5 }}>
-                <Text style={{ fontSize: 21 }}>⚡</Text>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Energy</Text>
-                <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{energy != null ? energy + ' / 5' : 'Not logged'}</Text>
-              </Card>
-            </View>
-            <Pressable onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 15, alignItems: 'center' }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{hasCheckIn ? "Edit today's check-in" : "Complete today's check-in"}</Text>
-            </Pressable>
-          </>
-        )}
+        {loading ? <Card><Text style={{ color: colors.muted }}>Loading your day…</Text></Card> : layout.order.filter(id => !layout.hidden.includes(id)).map(id => <Fragment key={id}>{section(id)}</Fragment>)}
 
-        <CareCard />
-        <BreathingCard />
-
-        <Pressable onPress={() => router.push('/(tabs)/insights')}>
-          <Card style={{ gap: 5 }}>
-            <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '700' }}>Your personal patterns</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Review your recorded mood, sleep, energy, hydration and cycle-day observations.</Text>
-            <Text style={{ color: colors.plum, fontWeight: '700', fontSize: 12 }}>View insights →</Text>
-          </Card>
-        </Pressable>
-
-        <Card>
-          <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '700' }}>Your privacy comes first</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20, marginTop: 6 }}>Your wellness information is stored locally. Avelune does not require an account or cloud sync.</Text>
-        </Card>
+        <CustomiseCard layout={layout} onChange={changeLayout} />
+        <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center' }}>Stored only on this phone. No account, no cloud.</Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -13,7 +13,7 @@ appId: com.avelune.wellness
     timeout: 60000
 - tapOn: "I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool."
 - tapOn: "Continue"
-- assertVisible: "Hello there"
+- assertVisible: ".*(Good|Still up).*"
 - takeScreenshot: 01-home-first-run
 - scrollUntilVisible:
     element:
@@ -28,8 +28,19 @@ appId: com.avelune.wellness
 - takeScreenshot: 02-quick-log
 - scrollUntilVisible:
     element:
-      text: "Start Cramps routine"
+      id: "customise-today"
     direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "customise-today"
+- assertVisible: "Snapshot metrics|Love note"
+- takeScreenshot: 10-customise
+- tapOn:
+    id: "customise-today"
+- scrollUntilVisible:
+    element:
+      text: "Start Cramps routine"
+    direction: UP
     timeout: 20000
 - tapOn: "Start Cramps routine"
 - assertVisible: "Warmth"
@@ -40,7 +51,7 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 20000
 - tapOn: "Stop routine"
-- tapOn: "Profile"
+- tapOn: "You"
 - scrollUntilVisible:
     element:
       text: "Love note text"
@@ -66,7 +77,7 @@ appId: com.avelune.wellness
     id: "theme-light"
 - assertVisible: "Appearance"
 - takeScreenshot: 09-light-profile
-- tapOn: "Home"
+- tapOn: "Today"
 - scrollUntilVisible:
     element:
       text: "Open your note"
@@ -135,11 +146,11 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 20000
 - assertVisible: "Cramps · 3/5"
-- tapOn: "Calendar"
+- tapOn: "Cycle"
 - takeScreenshot: 07-calendar
 - tapOn: "Insights"
 - takeScreenshot: 08-insights
-- tapOn: "Profile"
+- tapOn: "You"
 - scrollUntilVisible:
     element:
       id: "seg-privacy"

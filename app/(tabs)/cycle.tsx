@@ -24,7 +24,7 @@ function shiftMonth(value: string, amount: number): string {
   return toLocalDate(new Date(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
 }
 
-export default function CalendarScreen() {
+export default function CycleScreen() {
   const db = useSQLiteContext();
   const [cycles, setCycles] = useState<CycleRecord[]>([]);
   const [days, setDays] = useState<Record<number, PeriodDayRecord[]>>({});
