@@ -256,11 +256,13 @@ appId: com.avelune.wellness
 - takeScreenshot: 14-doctor-summary
 - tapOn:
     id: "assistant-open"
-- tapOn: "Which symptom do I log most\\?"
+- tapOn:
+    id: "prompt-0"
 - assertVisible: ".*I need to read your symptoms records.*"
 - tapOn:
     id: "scope-symptoms"
-- tapOn: "Which symptom do I log most\\?"
+- tapOn:
+    id: "prompt-0"
 - assertVisible: ".*cramps appears most.*"
 - takeScreenshot: 15-assistant
 - tapOn: "Close"

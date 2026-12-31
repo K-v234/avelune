@@ -108,7 +108,7 @@ export function AssistantOverlay({ children }: { children: ReactNode }) {
           </View>
         ))}
       </ScrollView>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{(PROMPTS[path] ?? PROMPTS['/']).map(prompt => chip(prompt, () => { ask(prompt); }))}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{(PROMPTS[path] ?? PROMPTS['/']).map((prompt, index) => chip(prompt, () => { ask(prompt); }, false, `prompt-${index}`))}</View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={text} onChangeText={setText} maxLength={200} accessibilityLabel="Your question" placeholder="Ask a question" placeholderTextColor={colors.muted} onSubmitEditing={() => { ask(text); }} style={{ flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.surface }} />
         {chip('Send', () => { ask(text); }, true)}
