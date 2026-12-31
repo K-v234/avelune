@@ -104,7 +104,7 @@ export default function CalendarScreen() {
                 return (
                   <Pressable key={date} accessibilityRole="button" accessibilityLabel={date + (kind ? ', ' + kindText[kind] : '')} onPress={() => setSelectedDate(date)} style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', opacity: inMonth ? 1 : 0.3 }}>
                     <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: isSelected ? 2 : date === today ? 1 : 0, borderColor: isSelected ? colors.ink : colors.plum }}>
-                      <Text style={{ color: kind === 'period' || kind === 'ovulation' ? colors.background : colors.ink, fontSize: 14, fontWeight: date === today || isSelected ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
+                      <Text style={{ color: kind === 'period' || kind === 'ovulation' ? colors.onAccent : colors.ink, fontSize: 14, fontWeight: date === today || isSelected ? '800' : '500' }}>{Number(date.slice(-2))}</Text>
                     </View>
                   </Pressable>
                 );

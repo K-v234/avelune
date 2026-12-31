@@ -36,7 +36,7 @@ export default function Index() {
         <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>Your private data could not be opened</Text>
         <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>Avelune stopped instead of opening an empty profile, so your existing records are not overwritten. Make sure you are using the supported Avelune Android build, then try again.</Text>
         <Text selectable style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>{errorMessage}</Text>
-        <Pressable onPress={() => setAttempt(value => value + 1)} style={{ backgroundColor: colors.plum, borderRadius: 14, padding: 15, alignItems: 'center' }}>
+        <Pressable onPress={() => setAttempt(value => value + 1)} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 15, alignItems: 'center' }}>
           <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Try again</Text>
         </Pressable>
       </SafeAreaView>

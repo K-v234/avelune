@@ -87,7 +87,7 @@ export default function HomeScreen() {
         {note ? <NoteReveal note={note} /> : null}
 
         <FadeIn>
-        <Card style={{ padding: 22, gap: 12 }}>
+        <Card variant="hero" style={{ padding: 22, gap: 12 }}>
           {forecast ? <CycleRing forecast={forecast} /> : null}
           <Text style={{ color: colors.ink, fontSize: 23, fontWeight: '800', textAlign: 'center' }}>{headline}</Text>
           {forecast ? (
@@ -143,7 +143,7 @@ export default function HomeScreen() {
                 <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{energy != null ? energy + ' / 5' : 'Not logged'}</Text>
               </Card>
             </View>
-            <Pressable onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plum, borderRadius: 14, padding: 15, alignItems: 'center' }}>
+            <Pressable onPress={() => router.push('/(tabs)/track')} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 15, alignItems: 'center' }}>
               <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{hasCheckIn ? "Edit today's check-in" : "Complete today's check-in"}</Text>
             </Pressable>
           </>

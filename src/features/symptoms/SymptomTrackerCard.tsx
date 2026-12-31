@@ -74,7 +74,7 @@ export function SymptomTrackerCard({ date }: { date: string }) {
       <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>Record what you notice on {date}. Choose a symptom to add or edit its severity. This is a personal log, not a diagnosis.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {SYMPTOMS.map(symptom => (
-          <Pressable key={symptom} accessibilityRole="button" accessibilityState={{ selected: selected === symptom }} onPress={() => chooseSymptom(symptom)} style={{ backgroundColor: selected === symptom ? colors.plum : colors.lilac, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 18 }}>
+          <Pressable key={symptom} accessibilityRole="button" accessibilityState={{ selected: selected === symptom }} onPress={() => chooseSymptom(symptom)} style={{ backgroundColor: selected === symptom ? colors.plumDark : colors.lilac, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 18 }}>
             <Text style={{ color: selected === symptom ? '#FFFFFF' : colors.plum, fontSize: 12, fontWeight: '600' }}>{SYMPTOM_LABELS[symptom]}{entries.some(entry => entry.symptom === symptom) ? ' ✓' : ''}</Text>
           </Pressable>
         ))}
@@ -82,14 +82,14 @@ export function SymptomTrackerCard({ date }: { date: string }) {
       <Text style={{ color: colors.ink, fontWeight: '600' }}>How strong was it?</Text>
       <View style={{ flexDirection: 'row', gap: 7 }}>
         {[1, 2, 3, 4, 5].map(value => (
-          <Pressable key={value} onPress={() => setSeverity(value)} accessibilityRole="button" accessibilityState={{ selected: severity === value }} style={{ flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center', backgroundColor: severity === value ? colors.plum : colors.lilac }}>
+          <Pressable key={value} onPress={() => setSeverity(value)} accessibilityRole="button" accessibilityState={{ selected: severity === value }} style={{ flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center', backgroundColor: severity === value ? colors.plumDark : colors.lilac }}>
             <Text style={{ color: severity === value ? '#FFFFFF' : colors.plum, fontWeight: '700' }}>{value}</Text>
           </Pressable>
         ))}
       </View>
       <Text style={{ color: colors.muted, fontSize: 11 }}>{severityLabels[severity - 1]}</Text>
       <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note: when it started, what helped, or anything you want to remember…" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 12, minHeight: 68, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.background }} />
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : existing ? 'Update symptom entry' : 'Save symptom entry'}</Text>
       </Pressable>
       {entries.length ? (
@@ -101,7 +101,7 @@ export function SymptomTrackerCard({ date }: { date: string }) {
                 <Text style={{ color: colors.ink, fontWeight: '600' }}>{SYMPTOM_LABELS[entry.symptom]} · {entry.severity}/5</Text>
                 {entry.note ? <Text style={{ color: colors.muted, fontSize: 12 }}>{entry.note}</Text> : null}
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + SYMPTOM_LABELS[entry.symptom]} onPress={() => remove(entry)}><Text style={{ color: '#A44352', fontSize: 12 }}>Remove</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + SYMPTOM_LABELS[entry.symptom]} onPress={() => remove(entry)}><Text style={{ color: colors.blush, fontSize: 12 }}>Remove</Text></Pressable>
             </View>
           ))}
         </View>

@@ -3,6 +3,7 @@ import { Animated, Easing, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '@/constants/theme';
 import { daysBetween, addDays } from '@/lib/date';
+import { useReducedMotion } from '@/design/useReducedMotion';
 import type { Forecast } from './prediction';
 
 const SIZE = 250;
@@ -22,11 +23,13 @@ export function CycleRing({ forecast }: { forecast: Forecast }) {
   );
   const angle = (Math.min(cycleDay, cycleLength) - 0.5) / cycleLength * 2 * Math.PI - Math.PI / 2;
   const pulse = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) { pulse.setValue(1); return; }
     const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 2200, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduced]);
   const dotX = SIZE / 2 + RADIUS * Math.cos(angle);
   const dotY = SIZE / 2 + RADIUS * Math.sin(angle);
   return (
