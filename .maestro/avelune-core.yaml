@@ -147,7 +147,13 @@ appId: com.avelune.wellness
     timeout: 20000
 - assertVisible: "Cramps · 3/5"
 - tapOn: "Cycle"
-- takeScreenshot: 07-calendar
+- takeScreenshot: 07-cycle
+- tapOn:
+    id: "seg-month"
+- takeScreenshot: 11-cycle-calendar
+- tapOn:
+    id: "seg-learn"
+- assertVisible: "What counts as one cycle"
 - tapOn: "Insights"
 - takeScreenshot: 08-insights
 - tapOn: "You"

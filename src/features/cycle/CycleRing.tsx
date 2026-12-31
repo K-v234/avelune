@@ -9,6 +9,7 @@ import type { Forecast } from './prediction';
 const SIZE = 250;
 const RADIUS = 108;
 const LENGTH = 2 * Math.PI * RADIUS;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** One lap is one cycle: period, estimated fertile window, and today's position. */
 export function CycleRing({ forecast }: { forecast: Forecast }) {
@@ -30,6 +31,13 @@ export function CycleRing({ forecast }: { forecast: Forecast }) {
     loop.start();
     return () => loop.stop();
   }, [pulse, reduced]);
+  // Sweeps from the first day of the cycle up to today.
+  const sweep = useRef(new Animated.Value(0)).current;
+  const progress = Math.min(cycleDay, cycleLength) / cycleLength;
+  useEffect(() => {
+    if (reduced) { sweep.setValue(progress); return; }
+    Animated.timing(sweep, { toValue: progress, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [sweep, progress, reduced]);
   const dotX = SIZE / 2 + RADIUS * Math.cos(angle);
   const dotY = SIZE / 2 + RADIUS * Math.sin(angle);
   return (
@@ -38,6 +46,9 @@ export function CycleRing({ forecast }: { forecast: Forecast }) {
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.lilac} strokeWidth={16} fill="none" />
         {arc(0, periodLength, colors.blush)}
         {arc(Math.max(0, fertileOffset), 7, colors.teal)}
+        <AnimatedCircle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS - 14} stroke={colors.plum} strokeWidth={4} fill="none" strokeLinecap="round"
+          strokeDasharray={`${2 * Math.PI * (RADIUS - 14)}`} strokeDashoffset={sweep.interpolate({ inputRange: [0, 1], outputRange: [2 * Math.PI * (RADIUS - 14), 0] })}
+          rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`} />
         <Circle cx={dotX} cy={dotY} r={11} fill={colors.ink} stroke={colors.plum} strokeWidth={5} />
       </Svg>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: dotX - 14, top: dotY - 14, width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.ink, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 2.1] }) }] }} />
