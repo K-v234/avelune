@@ -6,15 +6,20 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { initializeDatabase } from '@/database/initialize';
 import { colors, spacing } from '@/constants/theme';
+import { loadTheme, useThemeName } from '@/design/themeStore';
+import { DMSerifDisplay_400Regular, useFonts } from '@expo-google-fonts/dm-serif-display';
 import { configureNotificationPresentation } from '@/features/reminders/notificationService';
 
 export default function RootLayout() {
   const [databaseReady, setDatabaseReady] = useState(false);
   const [databaseError, setDatabaseError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const theme = useThemeName();
+  useFonts({ DMSerifDisplay_400Regular });
 
   const onDatabaseInit = useCallback(async (db: SQLiteDatabase) => {
     await initializeDatabase(db);
+    await loadTheme(db);
     setDatabaseReady(true);
     setDatabaseError(null);
   }, []);
@@ -42,7 +47,7 @@ export default function RootLayout() {
         onInit={onDatabaseInit}
         onError={onDatabaseError}
       >
-        <StatusBar style="light" />
+        <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />

@@ -17,7 +17,7 @@ const categories: { value: KnowledgeCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-const inputStyle = { borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, color: colors.ink, backgroundColor: colors.background };
+const inputStyle = () => ({ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, color: colors.ink, backgroundColor: colors.background });
 
 export function PersonalLibraryCard() {
   const db = useSQLiteContext();
@@ -90,8 +90,8 @@ export function PersonalLibraryCard() {
           </Pressable>
         ))}
       </View>
-      <TextInput value={title} onChangeText={setTitle} maxLength={100} placeholder="Note title" style={inputStyle} />
-      <TextInput value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Write something you want to remember…" style={[inputStyle, { minHeight: 100, textAlignVertical: 'top' }]} />
+      <TextInput value={title} onChangeText={setTitle} maxLength={100} placeholder="Note title" style={inputStyle()} />
+      <TextInput value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Write something you want to remember…" style={[inputStyle(), { minHeight: 100, textAlignVertical: 'top' }]} />
       <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : editingId ? 'Update note' : 'Save note'}</Text>
       </Pressable>
@@ -105,7 +105,7 @@ export function PersonalLibraryCard() {
               <Text style={{ color: colors.ink, fontWeight: '600' }}>{item.title}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={2}>{item.content}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Delete note ' + item.title} onPress={() => remove(item)}><Text style={{ color: '#A44352', fontSize: 12 }}>Delete</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Delete note ' + item.title} onPress={() => remove(item)}><Text style={{ color: colors.blush, fontSize: 12 }}>Delete</Text></Pressable>
           </View>
         )) : <Text style={{ color: colors.muted, fontSize: 12 }}>No notes yet. Add a note above to start your library.</Text>}
       </View>

@@ -57,6 +57,15 @@ appId: com.avelune.wellness
     timeout: 15000
 - tapOn: "Hide this note"
 - takeScreenshot: 04-notes
+- scrollUntilVisible:
+    element:
+      id: "theme-light"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "theme-light"
+- assertVisible: "Appearance"
+- takeScreenshot: 09-light-profile
 - tapOn: "Home"
 - scrollUntilVisible:
     element:

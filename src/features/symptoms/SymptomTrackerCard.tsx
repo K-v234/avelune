@@ -101,7 +101,7 @@ export function SymptomTrackerCard({ date }: { date: string }) {
                 <Text style={{ color: colors.ink, fontWeight: '600' }}>{SYMPTOM_LABELS[entry.symptom]} · {entry.severity}/5</Text>
                 {entry.note ? <Text style={{ color: colors.muted, fontSize: 12 }}>{entry.note}</Text> : null}
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + SYMPTOM_LABELS[entry.symptom]} onPress={() => remove(entry)}><Text style={{ color: '#A44352', fontSize: 12 }}>Remove</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + SYMPTOM_LABELS[entry.symptom]} onPress={() => remove(entry)}><Text style={{ color: colors.blush, fontSize: 12 }}>Remove</Text></Pressable>
             </View>
           ))}
         </View>

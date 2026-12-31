@@ -87,7 +87,7 @@ export default function HomeScreen() {
         {note ? <NoteReveal note={note} /> : null}
 
         <FadeIn>
-        <Card style={{ padding: 22, gap: 12 }}>
+        <Card variant="hero" style={{ padding: 22, gap: 12 }}>
           {forecast ? <CycleRing forecast={forecast} /> : null}
           <Text style={{ color: colors.ink, fontSize: 23, fontWeight: '800', textAlign: 'center' }}>{headline}</Text>
           {forecast ? (

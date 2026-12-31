@@ -1,7 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/constants/theme';
+import { colors, headingFont } from '@/constants/theme';
 import { FadeIn } from './Motion';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -15,7 +15,7 @@ export function ScreenHeader({ icon, eyebrow, title, subtitle }: { icon: Icon; e
         </View>
         <Text style={{ color: colors.blush, fontSize: 12, fontWeight: '800', letterSpacing: 2 }}>{eyebrow}</Text>
       </View>
-      <Text style={{ color: colors.ink, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>{title}</Text>
+      <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{title}</Text>
       <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>{subtitle}</Text>
     </FadeIn>
   );

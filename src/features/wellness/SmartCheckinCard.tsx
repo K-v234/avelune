@@ -105,7 +105,7 @@ export function SmartCheckinCard({ date }: { date: string }) {
     <Pressable testID="save-smart-checkin" disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : exists ? 'Update ' + label.toLowerCase() : 'Save ' + label.toLowerCase()}</Text>
     </Pressable>
-    {exists ? <Pressable onPress={remove} style={{ alignItems: 'center', padding: 4 }}><Text style={{ color: '#A44352', fontSize: 12 }}>Remove this time slot</Text></Pressable> : null}
+    {exists ? <Pressable onPress={remove} style={{ alignItems: 'center', padding: 4 }}><Text style={{ color: colors.blush, fontSize: 12 }}>Remove this time slot</Text></Pressable> : null}
     <Text style={{ color: colors.muted, fontSize: 11 }}>{rows.length} of 4 time slots recorded for this date. Entries stay on this device.</Text>
   </Card>;
 }
