@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { ScreenHeader, Segments } from '@/components/Screen';
 import { DateField } from '@/components/DateField';
 import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
+import { JournalCard } from '@/features/journal/JournalCard';
 import { MealJournalCard } from '@/features/wellness/MealJournalCard';
 import { SymptomTrackerCard } from '@/features/symptoms/SymptomTrackerCard';
 import { SmartCheckinCard } from '@/features/wellness/SmartCheckinCard';
@@ -30,6 +31,9 @@ export default function TrackScreen() {
   const [selectedDate, setSelectedDate] = useState<string>(toLocalDate(new Date()));
   const [selectedCycleId, setSelectedCycleId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [jump, setJump] = useState<{ section: string; at: string } | null>(null);
+  // Whichever asked last wins: a tile here or a quick action on Today.
+  useEffect(() => { if (params.section) setJump({ section: params.section, at: params.at ?? '' }); }, [params.section, params.at]);
   const active = cycles.find(cycle => !cycle.end_date);
   const today = toLocalDate(new Date());
   const selectedCycle = cycles.find(cycle => cycle.id === selectedCycleId) ?? active ?? cycles[0] ?? null;
@@ -74,7 +78,16 @@ export default function TrackScreen() {
           <DateField label="Date to record" value={selectedDate} onChange={setSelectedDate} />
         </Card>
 
-        <Segments request={params.section} requestKey={params.at} sections={[
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {([['Period', '🩸', 'period'], ['Mood', '🙂', 'feel'], ['Symptoms', '🔥', 'body'], ['Water', '💧', 'body'], ['Sleep', '🌙', 'body'], ['Activity', '🚶', 'body'], ['Meals', '🍲', 'body'], ['Journal', '📔', 'journal']] as const).map(([label, emoji, section]) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Log ${label}`} onPress={() => setJump({ section, at: String(Date.now()) })} style={{ flexGrow: 1, flexBasis: '22%', minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: colors.lilac }}>
+              <Text style={{ fontSize: 22 }}>{emoji}</Text>
+              <Text style={{ color: colors.ink, fontSize: 11 }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Segments request={jump?.section} requestKey={jump?.at} sections={[
           { id: 'period', label: 'Period', content: (<>
         <Card style={{ gap: 10 }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Flow level for the selected date</Text>
@@ -139,11 +152,12 @@ export default function TrackScreen() {
         <PeriodManagerCard cycles={cycles} onChanged={refresh} />
           </>) },
           { id: 'feel', label: 'Check-in', content: <SmartCheckinCard date={selectedDate} /> },
-          { id: 'body', label: 'Body & meals', content: (<>
+          { id: 'body', label: 'Body', content: (<>
             <SymptomTrackerCard date={selectedDate} />
             <DailyWellnessCard date={selectedDate} />
             <MealJournalCard date={selectedDate} />
           </>) },
+          { id: 'journal', label: 'Journal', content: <JournalCard date={selectedDate} /> },
         ]} />
         <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>Cycle tracking is for personal wellness. Estimates are not medical advice or a reliable method of contraception.</Text>
       </ScrollView>

@@ -155,6 +155,30 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 20000
 - assertVisible: "Cramps · 3/5"
+- scrollUntilVisible:
+    element:
+      id: "seg-journal"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-journal"
+- scrollUntilVisible:
+    element:
+      text: "Journal text"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Journal text"
+- inputText: "A quiet day"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Save entry"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Save entry"
+- assertVisible: "Journal saved"
+- tapOn: "OK"
+- takeScreenshot: 12-journal
 - tapOn: "Cycle"
 - takeScreenshot: 07-cycle
 - tapOn:

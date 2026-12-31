@@ -8,6 +8,8 @@ import {
   deleteSymptom, listSymptomsForDate, saveSymptom, SYMPTOMS,
   SYMPTOM_LABELS, type Symptom, type SymptomEntry,
 } from './symptomRepository';
+import { BodyMap } from './BodyMap';
+import { regionLabel } from './bodyRegions';
 
 const severityLabels = ['Very mild', 'Mild', 'Moderate', 'Strong', 'Severe'];
 
@@ -17,6 +19,8 @@ export function SymptomTrackerCard({ date }: { date: string }) {
   const [selected, setSelected] = useState<Symptom>('cramps');
   const [severity, setSeverity] = useState(3);
   const [note, setNote] = useState('');
+  const [location, setLocation] = useState<string | null>(null);
+  const [duration, setDuration] = useState('');
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -35,13 +39,15 @@ export function SymptomTrackerCard({ date }: { date: string }) {
     const entry = entries.find(item => item.symptom === symptom);
     setSeverity(entry?.severity ?? 3);
     setNote(entry?.note ?? '');
+    setLocation(entry?.location ?? null);
+    setDuration(entry?.duration_minutes ? String(entry.duration_minutes) : '');
   }
 
   async function save() {
     if (busy) return;
     setBusy(true);
     try {
-      await saveSymptom(db, { date, symptom: selected, severity, note });
+      await saveSymptom(db, { date, symptom: selected, severity, note, location, durationMinutes: duration.trim() ? Number(duration) : null });
       await refresh();
       Alert.alert('Saved', SYMPTOM_LABELS[selected] + ' has been recorded for ' + date + '.');
     } catch (error) {
@@ -58,7 +64,7 @@ export function SymptomTrackerCard({ date }: { date: string }) {
         void (async () => {
           try {
             await deleteSymptom(db, entry.id);
-            if (selected === entry.symptom) { setSeverity(3); setNote(''); }
+            if (selected === entry.symptom) { setSeverity(3); setNote(''); setLocation(null); setDuration(''); }
             await refresh();
           } catch (error) {
             Alert.alert('Could not remove', error instanceof Error ? error.message : 'Please try again.');
@@ -88,6 +94,9 @@ export function SymptomTrackerCard({ date }: { date: string }) {
         ))}
       </View>
       <Text style={{ color: colors.muted, fontSize: 11 }}>{severityLabels[severity - 1]}</Text>
+      <Text style={{ color: colors.ink, fontWeight: '600' }}>Where? (optional)</Text>
+      <BodyMap value={location} onChange={setLocation} />
+      <TextInput value={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={4} accessibilityLabel="Symptom duration in minutes" placeholder="How long, in minutes (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
       <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note: when it started, what helped, or anything you want to remember…" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 12, minHeight: 68, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.background }} />
       <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : existing ? 'Update symptom entry' : 'Save symptom entry'}</Text>
@@ -98,7 +107,7 @@ export function SymptomTrackerCard({ date }: { date: string }) {
           {entries.map(entry => (
             <View key={entry.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 }}>
               <Pressable onPress={() => chooseSymptom(entry.symptom)} style={{ flex: 1, gap: 3 }}>
-                <Text style={{ color: colors.ink, fontWeight: '600' }}>{SYMPTOM_LABELS[entry.symptom]} · {entry.severity}/5</Text>
+                <Text style={{ color: colors.ink, fontWeight: '600' }}>{SYMPTOM_LABELS[entry.symptom]} · {entry.severity}/5{regionLabel(entry.location ?? null) ? ` · ${regionLabel(entry.location ?? null)}` : ''}{entry.duration_minutes ? ` · ${entry.duration_minutes} min` : ''}</Text>
                 {entry.note ? <Text style={{ color: colors.muted, fontSize: 12 }}>{entry.note}</Text> : null}
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + SYMPTOM_LABELS[entry.symptom]} onPress={() => remove(entry)}><Text style={{ color: colors.blush, fontSize: 12 }}>Remove</Text></Pressable>

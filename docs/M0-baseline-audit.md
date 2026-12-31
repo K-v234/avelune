@@ -33,3 +33,7 @@ No physical device testing, performance baseline, accessibility review or light-
 
 - A local language model adds hundreds of MB or more to storage and needs testing on her phone's memory.
 - A validated machine-learning model needs data we do not have; rules and statistics are the honest option.
+
+## M4 progress (schema 8)
+
+Done: journal, symptom location and duration, body map, quick-log grid. Version 7 backups still restore. Not done: sleep start/end/quality, activity type and intensity, hydration entries and goal, mood intensity, meal time, symptom severity 1-10 (needs a table rebuild).
