@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { listCycles } from '@/features/cycle/cycleRepository';
-import { listRecentSymptoms, SYMPTOM_LABELS } from '@/features/symptoms/symptomRepository';
-import { listWellness } from '@/features/wellness/wellnessRepository';
+import { SYMPTOM_LABELS, type SymptomEntry } from '@/features/symptoms/symptomRepository';
+import type { DailyWellness } from '@/features/wellness/wellnessRepository';
 
 export const CATEGORIES = [
   { id: 'periods', label: 'Periods' },
@@ -18,19 +18,20 @@ export interface Section { title: string; lines: string[] }
 
 export async function buildSummary(db: SQLiteDatabase, from: string, to: string, chosen: Category[]): Promise<Section[]> {
   if (from > to) throw new Error('The start date must be before the end date.');
-  const inside = (date: string) => date >= from && date <= to;
-  const [cycles, symptoms, wellness] = await Promise.all([listCycles(db), listRecentSymptoms(db, 5000), listWellness(db, 5000)]);
+  const [cycles, logged, days] = await Promise.all([
+    listCycles(db),
+    db.getAllAsync<SymptomEntry>('SELECT * FROM symptom_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC, id DESC', from, to),
+    db.getAllAsync<DailyWellness>('SELECT * FROM daily_wellness WHERE date BETWEEN ? AND ? ORDER BY date DESC', from, to),
+  ]);
   const sections: Section[] = [];
   const add = (title: string, lines: string[]) => sections.push({ title, lines: lines.length ? lines : ['Nothing recorded in this range'] });
   if (chosen.includes('periods')) {
     add('Periods', cycles.filter(item => item.start_date <= to && (item.end_date ?? item.start_date) >= from)
       .map(item => `${item.start_date} to ${item.end_date ?? 'end not recorded'}`));
   }
-  const logged = symptoms.filter(item => inside(item.date));
   if (chosen.includes('symptoms')) {
     add('Symptoms', logged.map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/5${chosen.includes('symptomNotes') && item.note ? ` - ${item.note}` : ''}`));
   }
-  const days = wellness.filter(item => inside(item.date));
   if (chosen.includes('mood')) add('Mood', days.filter(item => item.mood).map(item => `${item.date}: ${item.mood}`));
   if (chosen.includes('body')) {
     add('Sleep, activity and water', days.map(item => [
