@@ -49,3 +49,7 @@ Tabbed analytics, day-by-day Cycle Replay, hideable Wellness Memory, doctor summ
 ## M6 Assistant
 
 On-device rule engine with record permissions, evidence and history. No language model or trained ML: a local model would add hundreds of MB and there is no data to validate ML.
+
+## M7 You
+
+Added editable reminder times, water/reflection/custom reminders, quiet hours, love note edit/favorite/search, comfort favorites and notes, About. Not done: accent choice, motion intensity, units, date format, assistant tone.

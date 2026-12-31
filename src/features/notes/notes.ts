@@ -3,7 +3,7 @@ import { withSerializedTransaction } from '@/database/transactions';
 import { parseLocalDate } from '@/lib/date';
 
 export type NoteWhen = 'any' | 'period' | 'date';
-export interface LoveNote { id: string; text: string; when: NoteWhen; date: string | null }
+export interface LoveNote { id: string; text: string; when: NoteWhen; date: string | null; favorite?: boolean }
 
 // Stored in app_settings so encrypted backup and "Delete all" already cover it.
 const KEY = 'love_notes';
@@ -43,6 +43,12 @@ export async function addNote(db: SQLiteDatabase, text: string, when: NoteWhen, 
 
 export async function deleteNote(db: SQLiteDatabase, id: string): Promise<void> {
   await change(db, notes => notes.filter(note => note.id !== id));
+}
+
+export async function updateNote(db: SQLiteDatabase, id: string, edit: { text?: string; favorite?: boolean }): Promise<void> {
+  const text = edit.text?.trim();
+  if (text !== undefined && (!text || text.length > 500)) throw new Error('Write a note of 1 to 500 characters.');
+  await change(db, notes => notes.map(note => note.id === id ? { ...note, ...edit, ...(text ? { text } : {}) } : note));
 }
 
 /** A dated note wins on its day, then period notes, then everyday ones. One per day. */
