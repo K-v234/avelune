@@ -212,7 +212,7 @@ export default function InsightsScreen() {
                 { label: 'Stress', change: changes.stress, suffix: ' / 5' },
                 { label: 'Sleep', change: changes.sleepMinutes, suffix: ' min' },
                 { label: 'Activity', change: changes.activityMinutes, suffix: ' min' },
-                { label: 'Water', change: changes.waterMl === null ? null : fromMillilitres(changes.waterMl), suffix: preferences().waterUnit === 'ml' ? ' ml' : ' fl oz' },
+                { label: 'Water', change: changes.waterMl && { current: fromMillilitres(changes.waterMl.current), difference: fromMillilitres(changes.waterMl.difference) }, suffix: preferences().waterUnit === 'ml' ? ' ml' : ' fl oz' },
               ]).filter(item => item.change !== null).map(item => {
                 const change = item.change!;
                 const sign = change.difference > 0 ? '+' : '';

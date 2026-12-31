@@ -108,7 +108,7 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
         </View>
       </View>
       <View style={{ gap: 7 }}>
-        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {formatWater(water)}</Text>
+        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {formatWater(Number(water) || 0)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[150, 250, 500].map(amount => <Pressable accessibilityRole="button" hitSlop={6} key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{formatWater(amount)}</Text></Pressable>)}
         </View>
