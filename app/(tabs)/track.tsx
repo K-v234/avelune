@@ -79,7 +79,7 @@ export default function TrackScreen() {
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Flow level for the selected date</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {flowOptions.map(option => (
-              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ flexGrow: 1, alignItems: 'center', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10, backgroundColor: flow === option.value ? colors.plum : colors.lilac }}>
+              <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: flow === option.value }} onPress={() => setFlow(option.value)} style={{ flexGrow: 1, alignItems: 'center', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10, backgroundColor: flow === option.value ? colors.plumDark : colors.lilac }}>
                 <Text style={{ color: flow === option.value ? 'white' : colors.ink, fontWeight: '600', fontSize: 12, textAlign: 'center' }}>{'💧'.repeat(flowOptions.indexOf(option) + 1)}{'\n'}{option.label}</Text>
               </Pressable>
             ))}
@@ -91,11 +91,11 @@ export default function TrackScreen() {
           <Text style={{ color: colors.ink, fontSize: 21, fontWeight: '700' }}>{active ? 'Period in progress' : 'No active period'}</Text>
           <Text style={{ color: colors.inkSoft, fontSize: 13 }}>{active ? `Started ${active.start_date}` : 'When your period begins, start a new record here.'}</Text>
           {!active ? (
-            <Pressable disabled={busy} onPress={() => run(async () => { await startPeriod(db, selectedDate, flow); }, 'Your period has been started.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await startPeriod(db, selectedDate, flow); }, 'Your period has been started.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>Start period on selected date</Text>
             </Pressable>
           ) : (
-            <Pressable disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, selectedDate); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plum, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+            <Pressable disabled={busy} onPress={() => run(async () => { await endPeriod(db, active.id, selectedDate); }, 'Your period has been marked as ended.')} style={{ backgroundColor: colors.plumDark, padding: 15, borderRadius: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>End period on selected date</Text>
             </Pressable>
           )}
@@ -125,7 +125,7 @@ export default function TrackScreen() {
                 {days.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
                     {days.map(day => (
-                      <Pressable key={day.id} accessibilityRole="button" accessibilityLabel={day.date + ', ' + day.flow + ' flow'} onPress={() => chooseDay(day)} style={{ borderRadius: 10, paddingVertical: 7, paddingHorizontal: 9, backgroundColor: selectedDate === day.date && selectedCycle?.id === cycle.id ? colors.plum : colors.lilac }}>
+                      <Pressable key={day.id} accessibilityRole="button" accessibilityLabel={day.date + ', ' + day.flow + ' flow'} onPress={() => chooseDay(day)} style={{ borderRadius: 10, paddingVertical: 7, paddingHorizontal: 9, backgroundColor: selectedDate === day.date && selectedCycle?.id === cycle.id ? colors.plumDark : colors.lilac }}>
                         <Text style={{ color: selectedDate === day.date && selectedCycle?.id === cycle.id ? 'white' : colors.plum, fontSize: 11, fontWeight: '600' }}>{day.date.slice(5)} · {day.flow}</Text>
                       </Pressable>
                     ))}

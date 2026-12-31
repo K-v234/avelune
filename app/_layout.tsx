@@ -68,7 +68,7 @@ export default function RootLayout() {
           <Text style={{ color: colors.ink, fontSize: 25, fontWeight: '700' }}>Your encrypted data could not be opened</Text>
           <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21 }}>Avelune stopped instead of creating a fresh profile or overwriting existing records. Use the supported native Avelune build and try again. Your existing database was not intentionally reset.</Text>
           <Text selectable style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>{databaseError}</Text>
-          <Pressable onPress={retryDatabase} style={{ backgroundColor: colors.plum, borderRadius: 14, padding: 15, alignItems: 'center' }}>
+          <Pressable onPress={retryDatabase} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 15, alignItems: 'center' }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Try again</Text>
           </Pressable>
         </SafeAreaView>

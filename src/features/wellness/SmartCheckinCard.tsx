@@ -78,7 +78,7 @@ export function SmartCheckinCard({ date }: { date: string }) {
       {CHECKIN_SLOTS.map(item => {
         const selected = item.value === slot;
         const recorded = rows.some(row => row.slot === item.value);
-        return <Pressable key={item.value} testID={`checkin-slot-${item.value}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectSlot(item.value)} style={{ backgroundColor: selected ? colors.plum : colors.lilac, borderRadius: 14, padding: 10, minWidth: '46%' }}>
+        return <Pressable key={item.value} testID={`checkin-slot-${item.value}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => selectSlot(item.value)} style={{ backgroundColor: selected ? colors.plumDark : colors.lilac, borderRadius: 14, padding: 10, minWidth: '46%' }}>
           <Text style={{ color: selected ? '#FFFFFF' : colors.plum, fontSize: 12, fontWeight: '700' }}>{item.label}{recorded ? ' ✓' : ''}</Text>
           <Text style={{ color: selected ? '#FFFFFFCC' : colors.muted, fontSize: 10 }}>{item.time}</Text>
         </Pressable>;
@@ -87,7 +87,7 @@ export function SmartCheckinCard({ date }: { date: string }) {
     <Text style={{ color: colors.ink, fontWeight: '600' }}>{label} · {date}</Text>
     <Text style={{ color: colors.ink, fontWeight: '600' }}>How are you feeling?</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-      {moods.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: mood === item.value }} onPress={() => setMood(item.value)} style={{ padding: 9, borderRadius: 18, backgroundColor: mood === item.value ? colors.plum : colors.lilac }}>
+      {moods.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: mood === item.value }} onPress={() => setMood(item.value)} style={{ padding: 9, borderRadius: 18, backgroundColor: mood === item.value ? colors.plumDark : colors.lilac }}>
         <Text style={{ color: mood === item.value ? '#FFFFFF' : colors.plum, fontSize: 12, fontWeight: '600' }}>{item.label}</Text>
       </Pressable>)}
     </View>
@@ -102,7 +102,7 @@ export function SmartCheckinCard({ date }: { date: string }) {
       </View>
     </View>
     <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note for this moment…" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, minHeight: 62, textAlignVertical: 'top', color: colors.ink }} />
-    <Pressable testID="save-smart-checkin" disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, borderRadius: 12, padding: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+    <Pressable testID="save-smart-checkin" disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : exists ? 'Update ' + label.toLowerCase() : 'Save ' + label.toLowerCase()}</Text>
     </Pressable>
     {exists ? <Pressable onPress={remove} style={{ alignItems: 'center', padding: 4 }}><Text style={{ color: colors.blush, fontSize: 12 }}>Remove this time slot</Text></Pressable> : null}

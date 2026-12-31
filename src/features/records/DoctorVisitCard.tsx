@@ -94,7 +94,7 @@ export function DoctorVisitCard() {
       <TextInput value={notes} onChangeText={setNotes} maxLength={4000} multiline placeholder="Notes from the visit or personal observations" style={[inputStyle(), { minHeight: 88, textAlignVertical: 'top' }]} />
       <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 12 }}>Follow-up date · optional</Text>
       <TextInput value={followUpDate} onChangeText={setFollowUpDate} placeholder="YYYY-MM-DD" style={inputStyle()} autoCapitalize="none" />
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : editingId ? 'Update visit preparation' : 'Save visit preparation'}</Text>
       </Pressable>
       {editingId ? <Pressable onPress={clearForm} style={{ alignItems: 'center', padding: 5 }}><Text style={{ color: colors.plum, fontWeight: '600' }}>Cancel editing</Text></Pressable> : null}

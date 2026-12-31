@@ -85,14 +85,14 @@ export function PersonalLibraryCard() {
       <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>Save your own body notes, cycle observations, wellness reminders and questions. This is your private notebook, not medical guidance.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {categories.map(item => (
-          <Pressable key={item.value} onPress={() => setCategory(item.value)} accessibilityRole="button" accessibilityState={{ selected: category === item.value }} style={{ backgroundColor: category === item.value ? colors.plum : colors.lilac, borderRadius: 17, paddingVertical: 8, paddingHorizontal: 10 }}>
+          <Pressable key={item.value} onPress={() => setCategory(item.value)} accessibilityRole="button" accessibilityState={{ selected: category === item.value }} style={{ backgroundColor: category === item.value ? colors.plumDark : colors.lilac, borderRadius: 17, paddingVertical: 8, paddingHorizontal: 10 }}>
             <Text style={{ color: category === item.value ? '#FFFFFF' : colors.plum, fontSize: 12, fontWeight: '600' }}>{item.label}</Text>
           </Pressable>
         ))}
       </View>
       <TextInput value={title} onChangeText={setTitle} maxLength={100} placeholder="Note title" style={inputStyle()} />
       <TextInput value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Write something you want to remember…" style={[inputStyle(), { minHeight: 100, textAlignVertical: 'top' }]} />
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : editingId ? 'Update note' : 'Save note'}</Text>
       </Pressable>
       {editingId ? <Pressable onPress={clearForm} style={{ alignItems: 'center', padding: 5 }}><Text style={{ color: colors.plum, fontWeight: '600' }}>Cancel editing</Text></Pressable> : null}

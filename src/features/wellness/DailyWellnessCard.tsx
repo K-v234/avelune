@@ -88,7 +88,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
       <Text style={{ color: colors.ink, fontWeight: '600' }}>How are you feeling?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {moodOptions.map(option => (
-          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: mood === option.value }} onPress={() => setMood(current => current === option.value ? null : option.value)} style={{ paddingVertical: 9, paddingHorizontal: 10, borderRadius: 18, backgroundColor: mood === option.value ? colors.plum : colors.lilac }}>
+          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: mood === option.value }} onPress={() => setMood(current => current === option.value ? null : option.value)} style={{ paddingVertical: 9, paddingHorizontal: 10, borderRadius: 18, backgroundColor: mood === option.value ? colors.plumDark : colors.lilac }}>
             <Text style={{ color: mood === option.value ? 'white' : colors.plum, fontSize: 12, fontWeight: '600' }}>{option.label}</Text>
           </Pressable>
         ))}
@@ -122,7 +122,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
       </View>
       <Text style={{ color: colors.ink, fontWeight: '600' }}>A note (optional)</Text>
       <TextInput value={note} onChangeText={setNote} multiline maxLength={500} placeholder="Anything you'd like to remember…" style={[fieldStyle, { minHeight: 76, textAlignVertical: 'top' }]}/>
-      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plum, borderRadius: 13, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+      <Pressable disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 13, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: 'white', fontWeight: '700' }}>{busy ? 'Saving…' : 'Save daily check-in'}</Text>
       </Pressable>
       <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>Wellness logs are personal observations, not medical measurements or recommendations.</Text>

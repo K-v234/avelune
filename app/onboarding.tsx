@@ -36,12 +36,12 @@ export default function OnboardingScreen() {
       <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 34, marginBottom: 8 }}>What should we call you? (Optional)</Text>
       <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.muted} style={{ backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 15, color: colors.ink }} />
       <Pressable onPress={() => setAccepted(v => !v)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginTop: 22 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: colors.plum, backgroundColor: accepted ? colors.plum : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: colors.plum, backgroundColor: accepted ? colors.plumDark : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           {accepted ? <Text style={{ color: 'white', fontWeight: '700' }}>✓</Text> : null}
         </View>
         <Text style={{ flex: 1, color: colors.muted, lineHeight: 20 }}>I understand Avelune is a wellness journal, not a medical diagnosis or contraception tool.</Text>
       </Pressable>
-      <Pressable onPress={save} style={{ backgroundColor: colors.plum, padding: 17, borderRadius: 16, alignItems: 'center', marginTop: 30 }}>
+      <Pressable onPress={save} style={{ backgroundColor: colors.plumDark, padding: 17, borderRadius: 16, alignItems: 'center', marginTop: 30 }}>
         <Text style={{ color: 'white', fontWeight: '700', fontSize: 15 }}>Continue</Text>
       </Pressable>
       <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 14 }}>Your profile is stored locally on this device.</Text>
