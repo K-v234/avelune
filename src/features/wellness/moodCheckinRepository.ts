@@ -13,7 +13,7 @@ export function currentSlot(hour: number): CheckinSlot {
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
 }
 const moods: Mood[] = ['great', 'good', 'okay', 'low', 'difficult'];
-export interface MoodCheckin { id: number; date: string; slot: CheckinSlot; mood: Mood; energy: number | null; stress: number | null; note: string | null; created_at: string; updated_at: string; }
+export interface MoodCheckin { id: number; date: string; slot: CheckinSlot; mood: Mood; energy: number | null; stress: number | null; note: string | null; created_at: string; updated_at: string; intensity?: number | null; }
 function validateScore(value: number | null | undefined, field: string): void {
   if (value != null && (!Number.isInteger(value) || value < 1 || value > 5)) throw new Error(field + ' must be a whole number from 1 to 5.');
 }
@@ -25,20 +25,20 @@ export async function listRecentMoodCheckins(db: SQLiteDatabase, limit = 120): P
   if (!Number.isInteger(limit) || limit < 1 || limit > 1500) throw new Error('Mood history limit must be between 1 and 1,500.');
   return db.getAllAsync<MoodCheckin>('SELECT * FROM mood_checkins ORDER BY date DESC, id DESC LIMIT ?', limit);
 }
-export async function saveMoodCheckin(db: SQLiteDatabase, input: { date: string; slot: CheckinSlot; mood: Mood; energy?: number | null; stress?: number | null; note?: string | null }): Promise<void> {
+export async function saveMoodCheckin(db: SQLiteDatabase, input: { date: string; slot: CheckinSlot; mood: Mood; energy?: number | null; stress?: number | null; note?: string | null; intensity?: number | null }): Promise<void> {
   parseLocalDate(input.date);
   if (input.date > toLocalDate(new Date())) throw new Error('Mood check-ins cannot be recorded for a future date.');
   if (!CHECKIN_SLOTS.some(slot => slot.value === input.slot)) throw new Error('Choose one of the four daily check-in times.');
   if (!moods.includes(input.mood)) throw new Error('Choose a valid mood.');
-  validateScore(input.energy, 'Energy'); validateScore(input.stress, 'Stress');
+  validateScore(input.energy, 'Energy'); validateScore(input.stress, 'Stress'); validateScore(input.intensity, 'Intensity');
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Check-in notes must be 500 characters or fewer.');
   const now = new Date().toISOString();
-  await withDatabaseLock(db, () => db.runAsync(`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  await withDatabaseLock(db, () => db.runAsync(`INSERT INTO mood_checkins (date, slot, mood, energy, stress, note, created_at, updated_at, intensity)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(date, slot) DO UPDATE SET mood = excluded.mood, energy = excluded.energy,
-    stress = excluded.stress, note = excluded.note, updated_at = excluded.updated_at`,
-    input.date, input.slot, input.mood, input.energy ?? null, input.stress ?? null, note, now, now));
+    stress = excluded.stress, note = excluded.note, updated_at = excluded.updated_at, intensity = excluded.intensity`,
+    input.date, input.slot, input.mood, input.energy ?? null, input.stress ?? null, note, now, now, input.intensity ?? null));
 }
 export async function deleteMoodCheckin(db: SQLiteDatabase, id: number): Promise<void> {
   if (!Number.isInteger(id) || id < 1) throw new Error('Invalid mood check-in.');

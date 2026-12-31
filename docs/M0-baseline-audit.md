@@ -37,3 +37,7 @@ No physical device testing, performance baseline, accessibility review or light-
 ## M4 progress (schema 8)
 
 Done: journal, symptom location and duration, body map, quick-log grid. Version 7 backups still restore. Not done: sleep start/end/quality, activity type and intensity, hydration entries and goal, mood intensity, meal time, symptom severity 1-10 (needs a table rebuild).
+
+## M4 part 2 (schema 9)
+
+Done: sleep times and quality, activity type and intensity, water entries with optional goal, mood intensity, meal time. Versions 7 and 8 backups still restore. Symptom severity stays 1-5 by choice.

@@ -6,7 +6,7 @@ describe('meal journal repository', () => {
     const runAsync = jest.fn().mockResolvedValue({ changes: 1 });
     const db = { runAsync } as unknown as SQLiteDatabase;
     await addMeal(db, '2026-01-01', 'breakfast', '  Idli and sambar  ');
-    expect(runAsync).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO meal_entries'), '2026-01-01', 'breakfast', 'Idli and sambar', expect.any(String), expect.any(String));
+    expect(runAsync).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO meal_entries'), '2026-01-01', 'breakfast', 'Idli and sambar', expect.any(String), expect.any(String), null);
   });
 
   it('rejects blank, oversized, and future meal entries', async () => {

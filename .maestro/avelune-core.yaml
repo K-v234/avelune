@@ -157,6 +157,40 @@ appId: com.avelune.wellness
 - assertVisible: "Cramps · 3/5"
 - scrollUntilVisible:
     element:
+      text: "Add 250 ml"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Add 250 ml"
+- scrollUntilVisible:
+    element:
+      text: "Fell asleep at"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Fell asleep at"
+- inputText: "22:30"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Woke up at"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Woke up at"
+- inputText: "06:30"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Save sleep"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Save sleep"
+- scrollUntilVisible:
+    element:
+      text: "Slept 8.0 hrs"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 13-trackers
+- scrollUntilVisible:
+    element:
       id: "seg-journal"
     direction: UP
     timeout: 30000

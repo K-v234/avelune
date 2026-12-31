@@ -19,7 +19,7 @@ function numericValue(value: string): number | null {
   return Number.isInteger(parsed) ? parsed : null;
 }
 
-export function DailyWellnessCard({ date }: { date: string }) {
+export function DailyWellnessCard({ date, version = 0, onChanged }: { date: string; version?: number; onChanged?: () => void }) {
   const db = useSQLiteContext();
   const [mood, setMood] = useState<Mood | null>(null);
   const [energy, setEnergy] = useState('');
@@ -41,7 +41,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
     setNote(record?.note ?? '');
   }, [db, date]);
 
-  useFocusEffect(useCallback(() => { load().catch(() => Alert.alert('Could not load', 'Wellness entry could not be loaded.')); }, [load]));
+  useFocusEffect(useCallback(() => { load().catch(() => Alert.alert('Could not load', 'Wellness entry could not be loaded.')); }, [load, version]));
 
   async function save() {
     if (busy) return;
@@ -58,6 +58,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
       if (activity.trim() && activityValue === null) throw new Error('Activity must be whole minutes.');
       if (waterValue === null) throw new Error('Water must be a whole number of millilitres.');
       await saveWellness(db, { date: date as LocalDate, mood, energy: energyValue, stress: stressValue, waterMl: waterValue, sleepMinutes: sleepValue, activityMinutes: activityValue, note });
+      onChanged?.();
       Alert.alert('Saved', 'Your wellness check-in is saved on this device.');
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Please try again.');
@@ -72,6 +73,7 @@ export function DailyWellnessCard({ date }: { date: string }) {
     try {
       const total = await addWater(db, amount, date as LocalDate);
       setWater(String(total));
+      onChanged?.();
     } catch (error) {
       Alert.alert('Could not add water', error instanceof Error ? error.message : 'Please try again.');
     } finally {

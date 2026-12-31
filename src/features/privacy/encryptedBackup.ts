@@ -18,28 +18,39 @@ const TABLE_COLUMNS = {
   cycles: ['id', 'start_date', 'end_date', 'created_at', 'updated_at'],
   period_days: ['id', 'cycle_id', 'date', 'flow', 'created_at'],
   daily_wellness: ['date', 'mood', 'energy', 'stress', 'water_ml', 'sleep_minutes', 'activity_minutes', 'note', 'created_at', 'updated_at'],
-  meal_entries: ['id', 'date', 'meal_type', 'description', 'created_at', 'updated_at'],
+  meal_entries: ['id', 'date', 'meal_type', 'description', 'created_at', 'updated_at', 'time'],
   symptom_entries: ['id', 'date', 'symptom', 'severity', 'note', 'created_at', 'updated_at', 'location', 'duration_minutes'],
   doctor_visit_notes: ['id', 'visit_date', 'clinician', 'reason', 'questions', 'notes', 'follow_up_date', 'created_at', 'updated_at'],
   knowledge_entries: ['id', 'category', 'title', 'content', 'created_at', 'updated_at'],
-  mood_checkins: ['id', 'date', 'slot', 'mood', 'energy', 'stress', 'note', 'created_at', 'updated_at'],
+  mood_checkins: ['id', 'date', 'slot', 'mood', 'energy', 'stress', 'note', 'created_at', 'updated_at', 'intensity'],
   journal_entries: ['id', 'date', 'body', 'mood', 'tags', 'created_at', 'updated_at'],
+  sleep_logs: ['date', 'start_time', 'end_time', 'quality', 'note'],
+  activity_logs: ['id', 'date', 'type', 'minutes', 'intensity', 'note'],
+  water_logs: ['id', 'date', 'amount_ml', 'created_at'],
 } as const;
 
 type BackupTable = keyof typeof TABLE_COLUMNS;
 const RESTORE_ORDER: BackupTable[] = [
-  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins', 'journal_entries',
+  'app_meta', 'profile', 'app_settings', 'cycles', 'period_days', 'daily_wellness', 'meal_entries', 'symptom_entries', 'doctor_visit_notes', 'knowledge_entries', 'mood_checkins', 'journal_entries', 'sleep_logs', 'activity_logs', 'water_logs',
 ];
 const DELETE_ORDER: BackupTable[] = [
-  'journal_entries', 'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
+  'sleep_logs', 'activity_logs', 'water_logs', 'journal_entries', 'mood_checkins', 'symptom_entries', 'period_days', 'meal_entries', 'daily_wellness', 'doctor_visit_notes', 'knowledge_entries', 'cycles', 'profile', 'app_settings', 'app_meta',
 ];
 
-/** Version 7 backups are still accepted: the newer table and columns start empty. */
+/** Older backups are still accepted: newer tables and columns start empty. */
 const OLDEST_RESTORABLE_VERSION = 7;
 export function columnsForVersion(version: number): Partial<Record<BackupTable, readonly string[]>> {
-  if (version >= 8) return TABLE_COLUMNS;
-  const { journal_entries: _journal, symptom_entries, ...rest } = TABLE_COLUMNS;
-  return { ...rest, symptom_entries: symptom_entries.slice(0, 7) };
+  const result: Partial<Record<BackupTable, readonly string[]>> = { ...TABLE_COLUMNS };
+  if (version < 9) {
+    delete result.sleep_logs; delete result.activity_logs; delete result.water_logs;
+    result.meal_entries = TABLE_COLUMNS.meal_entries.slice(0, 6);
+    result.mood_checkins = TABLE_COLUMNS.mood_checkins.slice(0, 9);
+  }
+  if (version < 8) {
+    delete result.journal_entries;
+    result.symptom_entries = TABLE_COLUMNS.symptom_entries.slice(0, 7);
+  }
+  return result;
 }
 
 let operationInProgress = false;
@@ -345,6 +356,9 @@ export async function verifyEncryptedBackupRoundTrip(): Promise<{ restoredTables
       'INSERT INTO journal_entries (date, body, mood, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
       '2026-01-02', 'Self-test journal', 'good', 'test', now, now,
     );
+    await scratch.runAsync('INSERT INTO sleep_logs (date, start_time, end_time) VALUES (?, ?, ?)', '2026-01-02', '22:00', '06:00');
+    await scratch.runAsync('INSERT INTO activity_logs (date, type, minutes, intensity) VALUES (?, ?, ?, ?)', '2026-01-02', 'Walk', 25, 'gentle');
+    await scratch.runAsync('INSERT INTO water_logs (date, amount_ml, created_at) VALUES (?, ?, ?)', '2026-01-02', 250, now);
     await scratch.runAsync(
       'INSERT INTO meal_entries (date, meal_type, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
       '2026-01-02', 'breakfast', 'Self-test breakfast', now, now,
