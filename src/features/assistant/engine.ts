@@ -1,3 +1,4 @@
+import { formatWater } from '@/design/preferences';
 import { buildForecast } from '@/features/cycle/prediction';
 import type { CycleRecord } from '@/features/cycle/cycleRepository';
 import { cycleHistory, cycleStats } from '@/features/cycle/analysis';
@@ -89,7 +90,7 @@ export function answer(question: string, records: Records, allowed: Scope[], tod
     const nights = days.filter(item => item.sleep_minutes != null);
     const average = nights.length ? ` You slept ${(nights.reduce((sum, item) => sum + item.sleep_minutes!, 0) / nights.length / 60).toFixed(1)} hours on average over ${nights.length} recorded night(s).` : ' No sleep is recorded in them.';
     return say(`Here are your latest ${days.length} recorded day(s).${average}`, days.map(item => [
-      `${item.date}:`, item.mood, item.sleep_minutes != null ? `${(item.sleep_minutes / 60).toFixed(1)} h sleep` : null, item.water_ml ? `${item.water_ml} ml` : null,
+      `${item.date}:`, item.mood, item.sleep_minutes != null ? `${(item.sleep_minutes / 60).toFixed(1)} h sleep` : null, item.water_ml ? formatWater(item.water_ml) : null,
     ].filter(Boolean).join(' ')));
   }
   return say('I can explain your cycle estimate and phases, look up what you recorded, and help you find settings. I am a set of rules on this phone, not a chatbot, so try one of the suggestions.');

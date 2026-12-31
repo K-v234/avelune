@@ -1,4 +1,5 @@
-import { Text, TextInput } from '@/components/Type';
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -97,8 +98,8 @@ export function SymptomTrackerCard({ date }: { date: string }) {
       <Text style={{ color: colors.muted, fontSize: 11 }}>{severityLabels[Math.ceil(severity / 2) - 1]}</Text>
       <Text style={{ color: colors.ink, fontWeight: '600' }}>Where? (optional)</Text>
       <BodyMap value={location} onChange={setLocation} />
-      <TextInput value={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={4} accessibilityLabel="Symptom duration in minutes" placeholder="How long, in minutes (optional)" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 12, color: colors.ink, backgroundColor: colors.background }} />
-      <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note: when it started, what helped, or anything you want to remember…" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 12, minHeight: 68, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.background }} />
+      <GlassInput value={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={4} accessibilityLabel="Symptom duration in minutes" placeholder="How long, in minutes (optional)" />
+      <GlassInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note: when it started, what helped, or anything you want to remember…" style={{ minHeight: 68, textAlignVertical: 'top' }} />
       <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : existing ? 'Update symptom entry' : 'Save symptom entry'}</Text>
       </Pressable>

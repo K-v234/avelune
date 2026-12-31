@@ -1,4 +1,5 @@
-import { Text, TextInput } from '@/components/Type';
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useEffect, useState } from 'react';
 import { Pressable, Vibration, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -56,7 +57,7 @@ export function CareCard() {
           <Pressable hitSlop={6} accessibilityRole="button" onPress={() => keep({ ...saved, favorites: saved.favorites.includes(routine.id) ? saved.favorites.filter(id => id !== routine.id) : [...saved.favorites, routine.id] })} style={{ minHeight: 48, justifyContent: 'center' }}>
             <Text style={{ color: colors.blush }}>{saved.favorites.includes(routine.id) ? '★ Favorite' : '☆ Add to favorites'}</Text>
           </Pressable>
-          <TextInput value={saved.notes[routine.id] ?? ''} onChangeText={text => keep({ ...saved, notes: { ...saved.notes, [routine.id]: text } })} maxLength={300} multiline accessibilityLabel="Your note for this routine" placeholder="What helps you? (optional)" placeholderTextColor={colors.muted} style={{ alignSelf: 'stretch', color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 }} />
+          <GlassInput value={saved.notes[routine.id] ?? ''} onChangeText={text => keep({ ...saved, notes: { ...saved.notes, [routine.id]: text } })} maxLength={300} multiline accessibilityLabel="Your note for this routine" placeholder="What helps you? (optional)" style={{ alignSelf: 'stretch' }} />
           <Bouncy label="Stop routine" onPress={() => setRoutine(null)}><Text style={{ color: colors.muted }}>Stop</Text></Bouncy>
         </View>
       ) : (

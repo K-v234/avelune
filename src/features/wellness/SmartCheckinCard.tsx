@@ -1,4 +1,5 @@
-import { Text, TextInput } from '@/components/Type';
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -100,14 +101,14 @@ export function SmartCheckinCard({ date }: { date: string }) {
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <View style={{ flex: 1, gap: 5 }}>
         <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Energy (1–5)</Text>
-        <TextInput value={energy} onChangeText={setEnergy} keyboardType="number-pad" placeholder="Optional" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 10, color: colors.ink }} />
+        <GlassInput value={energy} onChangeText={setEnergy} keyboardType="number-pad" placeholder="Optional" />
       </View>
       <View style={{ flex: 1, gap: 5 }}>
         <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Stress (1–5)</Text>
-        <TextInput value={stress} onChangeText={setStress} keyboardType="number-pad" placeholder="Optional" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 10, color: colors.ink }} />
+        <GlassInput value={stress} onChangeText={setStress} keyboardType="number-pad" placeholder="Optional" />
       </View>
     </View>
-    <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note for this moment…" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, minHeight: 62, textAlignVertical: 'top', color: colors.ink }} />
+    <GlassInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Optional note for this moment…" style={{ minHeight: 62, textAlignVertical: 'top' }} />
     <Pressable accessibilityRole="button" hitSlop={6} testID="save-smart-checkin" disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 13, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
       <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : exists ? 'Update ' + label.toLowerCase() : 'Save ' + label.toLowerCase()}</Text>
     </Pressable>

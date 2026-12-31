@@ -1,5 +1,8 @@
+import { formatDate } from '@/components/DateField';
+import { GlassButton, GlassInput } from '@/components/Glass';
+import { fromMillilitres, toMillilitres, usePreferences } from '@/design/preferences';
 import { formatWater } from '@/design/preferences';
-import { Text, TextInput } from '@/components/Type';
+import { Text } from '@/components/Type';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -7,7 +10,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors } from '@/constants/theme';
 import type { LocalDate } from '@/lib/date';
-import { addWater, getWellnessForDate, saveWellness, type Mood } from '@/features/wellness/wellnessRepository';
+import { addWater, clearWellnessEntry, getWellnessForDate, saveWellness, type Mood } from '@/features/wellness/wellnessRepository';
 
 const moodOptions: { value: Mood; label: string }[] = [
   { value: 'great', label: '😊 Great' }, { value: 'good', label: '🙂 Good' },
@@ -31,17 +34,23 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
   const [activity, setActivity] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [storedMl, setStoredMl] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const { waterUnit } = usePreferences();
+
+  function showWater(ml: number) { setStoredMl(ml); setWater(String(fromMillilitres(ml))); }
 
   const load = useCallback(async () => {
     const record = await getWellnessForDate(db, date as LocalDate);
     setMood(record?.mood ?? null);
     setEnergy(record?.energy == null ? '' : String(record.energy));
     setStress(record?.stress == null ? '' : String(record.stress));
-    setWater(String(record?.water_ml ?? 0));
+    showWater(record?.water_ml ?? 0);
+    setSaved(!!record && (record.mood ?? record.energy ?? record.stress ?? record.sleep_minutes ?? record.activity_minutes ?? record.note) != null);
     setSleep(record?.sleep_minutes == null ? '' : String(record.sleep_minutes));
     setActivity(record?.activity_minutes == null ? '' : String(record.activity_minutes));
     setNote(record?.note ?? '');
-  }, [db, date]);
+  }, [db, date, waterUnit]);
 
   useFocusEffect(useCallback(() => { load().catch(() => Alert.alert('Could not load', 'Wellness entry could not be loaded.')); }, [load, version]));
 
@@ -53,13 +62,17 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
       const stressValue = numericValue(stress);
       const sleepValue = numericValue(sleep);
       const activityValue = numericValue(activity);
-      const waterValue = numericValue(water);
+      // An untouched field keeps the exact stored amount, so unit rounding never changes it.
+      const typed = Number(water);
+      const waterValue = water === String(fromMillilitres(storedMl)) ? storedMl : water.trim() && Number.isFinite(typed) ? toMillilitres(typed) : null;
       if (energy.trim() && energyValue === null) throw new Error('Energy must be a whole number.');
       if (stress.trim() && stressValue === null) throw new Error('Stress must be a whole number.');
       if (sleep.trim() && sleepValue === null) throw new Error('Sleep must be whole minutes.');
       if (activity.trim() && activityValue === null) throw new Error('Activity must be whole minutes.');
-      if (waterValue === null) throw new Error('Water must be a whole number of millilitres.');
+      if (waterValue === null || !Number.isInteger(waterValue)) throw new Error(waterUnit === 'ml' ? 'Water must be a whole number of millilitres.' : 'Water must be a number of fluid ounces.');
       await saveWellness(db, { date: date as LocalDate, mood, energy: energyValue, stress: stressValue, waterMl: waterValue, sleepMinutes: sleepValue, activityMinutes: activityValue, note });
+      showWater(waterValue);
+      setSaved(true);
       onChanged?.();
       Alert.alert('Saved', 'Your wellness check-in is saved on this device.');
     } catch (error) {
@@ -74,7 +87,7 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
     setBusy(true);
     try {
       const total = await addWater(db, amount, date as LocalDate);
-      setWater(String(total));
+      showWater(total);
       onChanged?.();
     } catch (error) {
       Alert.alert('Could not add water', error instanceof Error ? error.message : 'Please try again.');
@@ -83,7 +96,13 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
     }
   }
 
-  const fieldStyle = { borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, color: colors.ink, backgroundColor: colors.background, minWidth: 0 as const };
+  function confirmClear() {
+    Alert.alert('Clear this day?', `Mood, energy, stress, sleep, activity and the note for ${formatDate(date)} are removed. Water stays.`, [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Clear', style: 'destructive', onPress: () => { clearWellnessEntry(db, date).then(load).then(() => onChanged?.()).catch(() => Alert.alert('Could not clear', 'Please try again.')); } },
+    ]);
+  }
+
 
   return (
     <Card style={{ gap: 13 }}>
@@ -100,35 +119,34 @@ export function DailyWellnessCard({ date, version = 0, onChanged }: { date: stri
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Energy (1–5)</Text>
-          <TextInput value={energy} onChangeText={setEnergy} keyboardType="number-pad" placeholder="1–5" style={fieldStyle}/>
+          <GlassInput value={energy} onChangeText={setEnergy} keyboardType="number-pad" placeholder="1–5"/>
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Stress (1–5)</Text>
-          <TextInput value={stress} onChangeText={setStress} keyboardType="number-pad" placeholder="1–5" style={fieldStyle}/>
+          <GlassInput value={stress} onChangeText={setStress} keyboardType="number-pad" placeholder="1–5"/>
         </View>
       </View>
       <View style={{ gap: 7 }}>
-        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {formatWater(Number(water) || 0)}</Text>
+        <Text style={{ color: colors.ink, fontWeight: '600' }}>Water · {formatWater(storedMl)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[150, 250, 500].map(amount => <Pressable accessibilityRole="button" hitSlop={6} key={amount} disabled={busy} onPress={() => quickWater(amount)} style={{ backgroundColor: colors.lilac, borderRadius: 12, padding: 10, opacity: busy ? 0.5 : 1 }}><Text style={{ color: colors.plum, fontSize: 12, fontWeight: '600' }}>+{formatWater(amount)}</Text></Pressable>)}
         </View>
-        <TextInput value={water} onChangeText={setWater} keyboardType="number-pad" placeholder="Total millilitres" style={fieldStyle}/>
+        <GlassInput value={water} onChangeText={setWater} keyboardType="decimal-pad" accessibilityLabel="Total water" placeholder={waterUnit === 'ml' ? 'Total millilitres' : 'Total fl oz'}/>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Sleep (minutes)</Text>
-          <TextInput value={sleep} onChangeText={setSleep} keyboardType="number-pad" placeholder="e.g. 480" style={fieldStyle}/>
+          <GlassInput value={sleep} onChangeText={setSleep} keyboardType="number-pad" placeholder="e.g. 480"/>
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }}>Activity (minutes)</Text>
-          <TextInput value={activity} onChangeText={setActivity} keyboardType="number-pad" placeholder="e.g. 30" style={fieldStyle}/>
+          <GlassInput value={activity} onChangeText={setActivity} keyboardType="number-pad" placeholder="e.g. 30"/>
         </View>
       </View>
       <Text style={{ color: colors.ink, fontWeight: '600' }}>A note (optional)</Text>
-      <TextInput value={note} onChangeText={setNote} multiline maxLength={500} placeholder="Anything you'd like to remember…" style={[fieldStyle, { minHeight: 76, textAlignVertical: 'top' }]}/>
-      <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, borderRadius: 13, padding: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
-        <Text style={{ color: 'white', fontWeight: '700' }}>{busy ? 'Saving…' : 'Save daily check-in'}</Text>
-      </Pressable>
+      <GlassInput value={note} onChangeText={setNote} multiline maxLength={500} placeholder="Anything you'd like to remember…" style={{ minHeight: 76, textAlignVertical: 'top' }}/>
+      <GlassButton label={busy ? 'Saving…' : 'Save daily check-in'} disabled={busy} onPress={save} />
+      {saved ? <GlassButton label="Clear this day's entry" selected={false} disabled={busy} onPress={confirmClear} /> : null}
       <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16 }}>Wellness logs are personal observations, not medical measurements or recommendations.</Text>
     </Card>
   );

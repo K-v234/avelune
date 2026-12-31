@@ -1,4 +1,5 @@
-import { Text, TextInput } from '@/components/Type';
+import { GlassButton, GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -23,6 +24,7 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
   const [goalText, setGoalText] = useState('');
   const [amount, setAmount] = useState('');
   const [editingWater, setEditingWater] = useState<number | null>(null);
+  const [editingMl, setEditingMl] = useState(0);
   const [sleep, setSleep] = useState<SleepLog | null>(null);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -56,11 +58,8 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
     try { await action(); after?.(); await load(); onChanged(); }
     catch (error) { Alert.alert('Could not save', error instanceof Error ? error.message : 'Please try again.'); }
   }
-  const input = { borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.surface };
   const button = (label: string, onPress: () => void, selected = true) => (
-    <Pressable hitSlop={6} key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ flexGrow: 1, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: selected ? colors.plumDark : colors.lilac }}>
-      <Text style={{ color: selected ? '#FFFFFF' : colors.ink, fontWeight: '700', fontSize: 12 }}>{label}</Text>
-    </Pressable>
+    <GlassButton key={label} label={label} onPress={onPress} selected={selected} style={{ flexGrow: 1 }} />
   );
   const link = (label: string, onPress: () => void, color = colors.blush) => (
     <Pressable hitSlop={6} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 }}><Text style={{ color, fontSize: 12 }}>{label}</Text></Pressable>
@@ -79,34 +78,34 @@ export function TrackersCard({ date, version, onChanged }: { date: string; versi
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>{[150, 250, 500].map(ml => button(`Add ${formatWater(ml)}`, () => { run(() => addWater(db, ml, date as LocalDate)); }, false))}</View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" accessibilityLabel="Custom water amount" placeholder={waterUnit === 'ml' ? 'Other ml' : 'Other fl oz'} placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
-          {button(editingWater ? 'Update' : 'Add', () => { run(() => editingWater ? updateWater(db, editingWater, toMillilitres(Number(amount))) : addWater(db, toMillilitres(Number(amount)), date as LocalDate), () => { setAmount(''); setEditingWater(null); }); })}
+          <GlassInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" accessibilityLabel="Custom water amount" placeholder={waterUnit === 'ml' ? 'Other ml' : 'Other fl oz'} style={{ flex: 1 }} />
+          {button(editingWater ? 'Update' : 'Add', () => { run(() => editingWater ? updateWater(db, editingWater, amount === String(fromMillilitres(editingMl)) ? editingMl : toMillilitres(Number(amount))) : addWater(db, toMillilitres(Number(amount)), date as LocalDate), () => { setAmount(''); setEditingWater(null); }); })}
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput value={goalText} onChangeText={setGoalText} keyboardType="number-pad" accessibilityLabel="Daily water goal" placeholder="Daily goal, optional" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
+          <GlassInput value={goalText} onChangeText={setGoalText} keyboardType="number-pad" accessibilityLabel="Daily water goal" placeholder="Daily goal, optional" style={{ flex: 1 }} />
           {button('Set goal', () => { run(() => saveWaterGoal(db, goalText.trim() ? toMillilitres(Number(goalText)) : null)); }, false)}
         </View>
-        {water.map(item => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.inkSoft }}>{formatWater(item.amount_ml)}</Text>{link('Edit', () => { setEditingWater(item.id); setAmount(String(fromMillilitres(item.amount_ml))); }, colors.plum)}{link('Remove', () => { run(() => deleteWater(db, item.id), () => setEditingWater(null)); })}</View>)}
+        {water.map(item => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.inkSoft }}>{formatWater(item.amount_ml)}</Text>{link('Edit', () => { setEditingWater(item.id); setEditingMl(item.amount_ml); setAmount(String(fromMillilitres(item.amount_ml))); }, colors.plum)}{link('Remove', () => { run(() => deleteWater(db, item.id), () => setEditingWater(null)); })}</View>)}
       </Card>
 
       <Card style={{ gap: 10 }}>
         {title('Sleep')}
         <Text style={{ color: colors.muted, fontSize: 12 }}>The night you woke up on this date. 24-hour times.</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput value={start} onChangeText={setStart} accessibilityLabel="Fell asleep at" placeholder="Asleep 22:30" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
-          <TextInput value={end} onChangeText={setEnd} accessibilityLabel="Woke up at" placeholder="Woke 06:30" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
+          <GlassInput value={start} onChangeText={setStart} accessibilityLabel="Fell asleep at" placeholder="Asleep 22:30" style={{ flex: 1 }} />
+          <GlassInput value={end} onChangeText={setEnd} accessibilityLabel="Woke up at" placeholder="Woke 06:30" style={{ flex: 1 }} />
         </View>
         <Text style={{ color: colors.ink, fontSize: 12 }}>Quality, 1 poor to 5 great</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map(value => button(String(value), () => setQuality(quality === value ? null : value), quality === value))}</View>
-        <TextInput value={sleepNote} onChangeText={setSleepNote} maxLength={500} accessibilityLabel="Sleep note" placeholder="Note, optional" placeholderTextColor={colors.muted} style={input} />
+        <GlassInput value={sleepNote} onChangeText={setSleepNote} maxLength={500} accessibilityLabel="Sleep note" placeholder="Note, optional" />
         {button('Save sleep', () => { run(() => saveSleep(db, { date, start, end, quality, note: sleepNote })); })}
         {sleep ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.inkSoft }}>Slept {(sleepMinutes(sleep.start_time, sleep.end_time) / 60).toFixed(1)} hrs</Text>{link('Remove sleep', () => { run(() => deleteSleep(db, date)); })}</View> : null}
       </Card>
 
       <Card style={{ gap: 10 }}>
         {title('Activity')}
-        <TextInput value={type} onChangeText={setType} maxLength={60} accessibilityLabel="Activity type" placeholder="Walk, yoga, dance…" placeholderTextColor={colors.muted} style={input} />
-        <TextInput value={minutes} onChangeText={setMinutes} keyboardType="number-pad" accessibilityLabel="Activity minutes" placeholder="Minutes" placeholderTextColor={colors.muted} style={input} />
+        <GlassInput value={type} onChangeText={setType} maxLength={60} accessibilityLabel="Activity type" placeholder="Walk, yoga, dance…" />
+        <GlassInput value={minutes} onChangeText={setMinutes} keyboardType="number-pad" accessibilityLabel="Activity minutes" placeholder="Minutes" />
         <View style={{ flexDirection: 'row', gap: 8 }}>{INTENSITIES.map(value => button(value, () => setIntensity(value), intensity === value))}</View>
         {button(editing ? 'Update activity' : 'Save activity', () => { run(() => saveActivity(db, { id: editing, date: activities.find(item => item.id === editing)?.date ?? date, type, minutes: Number(minutes), intensity }), () => { setEditing(undefined); setType(''); setMinutes(''); }); })}
         {activities.map(item => (

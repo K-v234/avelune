@@ -1,4 +1,6 @@
-import { Text, TextInput } from '@/components/Type';
+import { GlassInput } from '@/components/Glass';
+import { MilestoneCard } from '@/features/milestones/MilestoneCard';
+import { Text } from '@/components/Type';
 import { formatWater, usePreferences } from '@/design/preferences';
 import { getDisplayName } from '@/features/settings/profileRepository';
 import { Fragment, useCallback, useState } from 'react';
@@ -189,7 +191,7 @@ export default function TodayScreen() {
         <Card style={{ gap: 10 }}>
           {title('Reflection')}
           <Text style={{ color: colors.inkSoft }}>{promptFor(today)}</Text>
-          <TextInput value={reflection} onChangeText={setReflection} maxLength={500} multiline accessibilityLabel="Today's reflection" placeholder="A few words…" placeholderTextColor={colors.muted} style={{ minHeight: 70, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 12 }} />
+          <GlassInput value={reflection} onChangeText={setReflection} maxLength={500} multiline accessibilityLabel="Today's reflection" placeholder="A few words…" style={{ minHeight: 70, textAlignVertical: 'top' }} />
           <Pressable hitSlop={6} accessibilityRole="button" onPress={saveReflection} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Save reflection</Text></Pressable>
         </Card>
       );
@@ -231,6 +233,7 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
+        {gentle || loading ? null : <MilestoneCard />}
         {loading ? <Card><Text style={{ color: colors.muted }}>Loading your day…</Text></Card> : layout.order.filter(id => !layout.hidden.includes(id)).map(id => <Fragment key={id}>{section(id)}</Fragment>)}
 
         <CustomiseCard layout={layout} onChange={changeLayout} />

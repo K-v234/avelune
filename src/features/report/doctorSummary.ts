@@ -1,3 +1,4 @@
+import { formatWater } from '@/design/preferences';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { listCycles } from '@/features/cycle/cycleRepository';
 import { SYMPTOM_LABELS, type SymptomEntry } from '@/features/symptoms/symptomRepository';
@@ -38,7 +39,7 @@ export async function buildSummary(db: SQLiteDatabase, from: string, to: string,
       `${item.date}:`,
       item.sleep_minutes != null ? `sleep ${(item.sleep_minutes / 60).toFixed(1)} h` : null,
       item.activity_minutes != null ? `activity ${item.activity_minutes} min` : null,
-      item.water_ml ? `water ${item.water_ml} ml` : null,
+      item.water_ml ? `water ${formatWater(item.water_ml)}` : null,
     ].filter(Boolean).join(' ')).filter(line => !line.endsWith(':')));
   }
   return sections;
