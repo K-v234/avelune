@@ -33,8 +33,17 @@ appId: com.avelune.wellness
     timeout: 30000
 - tapOn:
     id: "customise-today"
-- assertVisible: "Snapshot metrics|Love note"
+- scrollUntilVisible:
+    element:
+      text: "Snapshot metrics"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: 10-customise
+- scrollUntilVisible:
+    element:
+      id: "customise-today"
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: "customise-today"
 - scrollUntilVisible:
@@ -147,7 +156,13 @@ appId: com.avelune.wellness
     timeout: 20000
 - assertVisible: "Cramps · 3/5"
 - tapOn: "Cycle"
-- takeScreenshot: 07-calendar
+- takeScreenshot: 07-cycle
+- tapOn:
+    id: "seg-month"
+- takeScreenshot: 11-cycle-calendar
+- tapOn:
+    id: "seg-learn"
+- assertVisible: "What counts as one cycle"
 - tapOn: "Insights"
 - takeScreenshot: 08-insights
 - tapOn: "You"
