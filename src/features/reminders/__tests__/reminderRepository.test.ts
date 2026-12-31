@@ -24,6 +24,13 @@ describe('reminder preference persistence', () => {
     const { db } = database(JSON.stringify([{ id: 'breakfast', enabled: true }]));
     expect((await getReminderConfigState(db)).recoveredFromInvalidData).toBe(true);
   });
+  it('keeps older five-reminder settings and adds the new ones', async () => {
+    const old = DEFAULT_REMINDERS.slice(0, 5).map(item => ({ ...item, enabled: item.id === 'lunch' }));
+    const state = await getReminderConfigState(database(JSON.stringify(old)).db);
+    expect(state.recoveredFromInvalidData).toBe(false);
+    expect(state.config).toHaveLength(8);
+    expect(state.config[2].enabled).toBe(true);
+  });
   it('validates and persists a complete preference list', async () => {
     const { db, runAsync } = database(null);
     const config = DEFAULT_REMINDERS.map(item => ({ ...item, enabled: item.id === 'lunch' }));

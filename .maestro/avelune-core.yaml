@@ -269,6 +269,19 @@ appId: com.avelune.wellness
 - tapOn: "You"
 - scrollUntilVisible:
     element:
+      id: "seg-remind"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "seg-remind"
+- scrollUntilVisible:
+    element:
+      text: "Save quiet hours"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 16-quiet-hours
+- scrollUntilVisible:
+    element:
       id: "seg-privacy"
     direction: UP
     timeout: 30000

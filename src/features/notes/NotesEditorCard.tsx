@@ -6,7 +6,7 @@ import { Card } from '@/components/Card';
 import { DateField, formatDate } from '@/components/DateField';
 import { colors } from '@/constants/theme';
 import { toLocalDate } from '@/lib/date';
-import { addNote, deleteNote, listNotes, type LoveNote, type NoteWhen } from './notes';
+import { addNote, deleteNote, listNotes, updateNote, type LoveNote, type NoteWhen } from './notes';
 
 const CHOICES: { value: NoteWhen; label: string }[] = [
   { value: 'any', label: 'Any day' }, { value: 'period', label: 'Period days' }, { value: 'date', label: 'A date' },
@@ -19,6 +19,10 @@ export function NotesEditorCard() {
   const [when, setWhen] = useState<NoteWhen>('any');
   const [date, setDate] = useState<string>(toLocalDate(new Date()));
   const [show, setShow] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const visible = notes.filter(note => note.text.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
 
   const refresh = useCallback(async () => setNotes(await listNotes(db)), [db]);
   useFocusEffect(useCallback(() => {
@@ -44,13 +48,16 @@ export function NotesEditorCard() {
         ))}
       </View>
       {when === 'date' ? <DateField label="Show on" value={date} onChange={setDate} allowFuture /> : null}
-      <Pressable accessibilityRole="button" onPress={() => { run(async () => { await addNote(db, text, when, date); setText(''); }); }} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 13, alignItems: 'center' }}>
-        <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Hide this note</Text>
+      <Pressable accessibilityRole="button" onPress={() => { run(async () => { if (editing) await updateNote(db, editing, { text }); else await addNote(db, text, when, date); setText(''); setEditing(null); }); }} style={{ backgroundColor: colors.plumDark, borderRadius: 14, padding: 13, alignItems: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{editing ? 'Save changes' : 'Hide this note'}</Text>
       </Pressable>
       {notes.length ? <Pressable onPress={() => setShow(!show)}><Text style={{ color: colors.plum, textAlign: 'center' }}>{show ? 'Hide saved notes' : `Show ${notes.length} saved note(s) (spoils the surprise)`}</Text></Pressable> : null}
-      {show ? notes.map(note => (
+      {show ? <TextInput value={search} onChangeText={setSearch} accessibilityLabel="Search notes" placeholder="Search notes" placeholderTextColor={colors.muted} style={{ color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 }} /> : null}
+      {show ? visible.map(note => (
         <View key={note.id} style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
           <Text style={{ flex: 1, color: colors.inkSoft }}>{note.when === 'date' && note.date ? formatDate(note.date) : note.when === 'period' ? 'Period days' : 'Any day'}: {note.text}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={note.favorite ? 'Remove favorite' : 'Mark favorite'} hitSlop={12} onPress={() => { run(() => updateNote(db, note.id, { favorite: !note.favorite })); }}><Text style={{ color: colors.blush, fontSize: 18 }}>{note.favorite ? '★' : '☆'}</Text></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => { setEditing(note.id); setText(note.text); }}><Text style={{ color: colors.plum }}>Edit</Text></Pressable>
           <Pressable accessibilityLabel="Delete note" onPress={() => { run(() => deleteNote(db, note.id)); }}><Text style={{ color: colors.blush }}>Delete</Text></Pressable>
         </View>
       )) : null}

@@ -9,7 +9,9 @@ import { Glow } from '@/components/Glow';
 import { ScreenHeader, Segments } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
-import { getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
+import { ReminderTimesCard } from '@/features/reminders/ReminderTimesCard';
+import { AboutCard } from '@/components/AboutCard';
+import { getQuietHours, getReminderConfigState, saveReminderConfig } from '@/features/reminders/reminderRepository';
 import { getGentleMode, saveGentleMode } from '@/features/reminders/gentleModeRepository';
 import { cancelAveluneReminders, requestReminderPermission, syncReminderNotifications } from '@/features/reminders/notificationService';
 import { deleteAllPersonalData } from '@/features/privacy/dataControls';
@@ -28,6 +30,8 @@ export default function ProfileScreen() {
   const [reminderConfigRecovered, setReminderConfigRecovered] = useState(false);
   const [gentleMode, setGentleMode] = useState(false);
   const [gentleBusy, setGentleBusy] = useState(false);
+  // Always read quiet hours from the database so every reschedule respects them.
+  const sync = useCallback(async (config: ReminderConfig[], gentle: boolean) => syncReminderNotifications(config, gentle, await getQuietHours(db)), [db]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const [displayName, setDisplayName] = useState('');
@@ -59,11 +63,11 @@ export default function ProfileScreen() {
         setPermission(granted ? 'granted' : 'denied');
         if (!granted) { Alert.alert('Notifications are off', 'Allow notifications for Avelune in Android settings to receive reminders.'); return; }
       }
-      await syncReminderNotifications(next, gentleMode);
+      await sync(next, gentleMode);
       try {
         await saveReminderConfig(db, next);
       } catch (error) {
-        await syncReminderNotifications(reminders, gentleMode).catch(() => undefined);
+        await sync(reminders, gentleMode).catch(() => undefined);
         throw error;
       }
       setReminders(next);
@@ -76,11 +80,11 @@ export default function ProfileScreen() {
     if (gentleBusy || backupBusy || busyId !== null) return;
     setGentleBusy(true);
     try {
-      await syncReminderNotifications(reminders, enabled);
+      await sync(reminders, enabled);
       try {
         await saveGentleMode(db, enabled);
       } catch (error) {
-        await syncReminderNotifications(reminders, gentleMode).catch(() => undefined);
+        await sync(reminders, gentleMode).catch(() => undefined);
         throw error;
       }
       setGentleMode(enabled);
@@ -179,7 +183,7 @@ export default function ProfileScreen() {
                 setGentleMode(restoredGentleMode);
                 let reminderWarning = false;
                 try {
-                  await syncReminderNotifications(restored, restoredGentleMode);
+                  await sync(restored, restoredGentleMode);
                 } catch {
                   reminderWarning = true;
                 }
@@ -272,6 +276,7 @@ export default function ProfileScreen() {
           </View>
           <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '600' }}>{gentleMode ? 'Gentle delivery is on' : 'Standard delivery is selected'}</Text>
         </Card>
+        <ReminderTimesCard reminders={reminders} onSaved={async next => { await sync(next, gentleMode); await saveReminderConfig(db, next); setReminders(next); }} onQuietChanged={() => sync(reminders, gentleMode)} />
           </>) },
           { id: 'records', label: 'Records', content: (<>
         <DoctorVisitCard />
@@ -299,6 +304,7 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>Permanently clear your profile, cycles, symptoms, wellness check-ins, meals, doctor visit preparation, personal library notes and reminder preferences. Your encrypted database remains ready for a fresh start. App-private backup copies are also deleted; copies saved elsewhere are not affected.</Text>
           <Pressable onPress={confirmDelete} style={{ borderWidth: 1, borderColor: colors.blush, borderRadius: 13, padding: 13, alignItems: 'center' }}><Text style={{ color: colors.blush, fontWeight: '700' }}>Delete all my data</Text></Pressable>
         </Card>
+        <AboutCard />
           </>) },
         ]} />
       </ScrollView>
