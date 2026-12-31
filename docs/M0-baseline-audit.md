@@ -41,3 +41,7 @@ Done: journal, symptom location and duration, body map, quick-log grid. Version 
 ## M4 part 2 (schema 9)
 
 Done: sleep times and quality, activity type and intensity, water entries with optional goal, mood intensity, meal time. Versions 7 and 8 backups still restore. Symptom severity stays 1-5 by choice.
+
+## M5 Insights
+
+Tabbed analytics, day-by-day Cycle Replay, hideable Wellness Memory, doctor summary PDF (expo-print). PDF export needs a check on a real phone.
