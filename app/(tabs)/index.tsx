@@ -1,3 +1,4 @@
+import { MedicineCard, TellHimCard } from '@/features/keepsakes/CareTodayCard';
 import { GlassInput } from '@/components/Glass';
 import { MilestoneCard } from '@/features/milestones/MilestoneCard';
 import { Text } from '@/components/Type';
@@ -15,10 +16,7 @@ import { greeting, promptFor, ritualFor } from '@/features/today/daily';
 import { ACTIONS, DEFAULT_LAYOUT, dismissRitual, loadLayout, METRICS, ritualDismissed, saveLayout, type ActionId, type MetricId, type SectionId, type TodayLayout } from '@/features/today/layout';
 import { listRecentSymptoms, listSymptomsForDate, SYMPTOM_LABELS, type SymptomEntry } from '@/features/symptoms/symptomRepository';
 import { listRecentMeals, type MealEntry } from '@/features/wellness/mealRepository';
-import { BreathingCard } from '@/components/BreathingCard';
-import { Glow } from '@/components/Glow';
 import { FadeIn } from '@/components/Motion';
-import { CareCard } from '@/features/care/CareCard';
 import { listNotes, pickNote, type LoveNote } from '@/features/notes/notes';
 import { NoteReveal } from '@/features/notes/NoteReveal';
 import { QuickLogCard } from '@/features/wellness/QuickLogCard';
@@ -195,7 +193,6 @@ export default function TodayScreen() {
           <Pressable hitSlop={6} accessibilityRole="button" onPress={saveReflection} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontWeight: '700' }}>Save reflection</Text></Pressable>
         </Card>
       );
-      case 'comfort': return (<View style={{ gap: 18 }}><CareCard /><BreathingCard /></View>);
       case 'recent': return (
         <Card style={{ gap: 8 }}>
           {title('Recent activity')}
@@ -212,11 +209,10 @@ export default function TodayScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 18 }}>
-        <Glow />
         <View style={{ gap: 5 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-            <Pressable hitSlop={6} accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
+            <Pressable hitSlop={6} accessibilityRole="button" testID="open-settings" accessibilityLabel="Profile and settings" onPress={() => router.push('/(tabs)/profile')} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lilac }}>
               <Ionicons name="person" size={20} color={colors.blush} />
             </Pressable>
           </View>
@@ -234,6 +230,7 @@ export default function TodayScreen() {
         ) : null}
 
         {gentle || loading ? null : <MilestoneCard />}
+        {loading ? null : <><MedicineCard /><TellHimCard /></>}
         {loading ? <Card><Text style={{ color: colors.muted }}>Loading your day…</Text></Card> : layout.order.filter(id => !layout.hidden.includes(id)).map(id => <Fragment key={id}>{section(id)}</Fragment>)}
 
         <CustomiseCard layout={layout} onChange={changeLayout} />

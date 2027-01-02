@@ -4,7 +4,7 @@ import { parseLocalDate, toLocalDate } from '@/lib/date';
 
 export const SYMPTOMS = [
   'cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue',
-  'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other',
+  'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'hair_fall', 'dry_skin', 'other',
 ] as const;
 
 export type Symptom = typeof SYMPTOMS[number];
@@ -17,7 +17,7 @@ export const SYMPTOM_LABELS: Record<Symptom, string> = {
   fatigue: 'Fatigue',
   back_pain: 'Back pain',
   nausea: 'Nausea',
-  acne: 'Acne',
+  acne: 'Acne', hair_fall: 'Hair fall', dry_skin: 'Dry skin',
   cravings: 'Cravings',
   mood_changes: 'Mood changes',
   other: 'Other',

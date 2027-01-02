@@ -1,3 +1,4 @@
+import { LargeTitle } from '@/components/List';
 import { GlassInput } from '@/components/Glass';
 import { Text } from '@/components/Type';
 import { PersonaliseCard } from '@/components/PersonaliseCard';
@@ -9,8 +10,7 @@ import { useFocusEffect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
-import { Glow } from '@/components/Glow';
-import { ScreenHeader, Segments } from '@/components/Screen';
+import { Segments } from '@/components/Screen';
 import { colors, spacing } from '@/constants/theme';
 import { DEFAULT_REMINDERS, formatReminderTime, type ReminderConfig } from '@/features/reminders/reminderConfig';
 import { ReminderTimesCard } from '@/features/reminders/ReminderTimesCard';
@@ -23,10 +23,7 @@ import * as Sharing from 'expo-sharing';
 import { createEncryptedBackup, deleteLocalEncryptedBackups, deleteCachedPrivateFiles, pickEncryptedBackup, restoreEncryptedBackup, verifyEncryptedBackupRoundTrip } from '@/features/privacy/encryptedBackup';
 import { AppearanceCard } from '@/components/AppearanceCard';
 import { loadTheme, resetTheme } from '@/design/themeStore';
-import { NotesEditorCard } from '@/features/notes/NotesEditorCard';
 import { ProtectionCard } from '@/features/lock/ProtectionCard';
-import { DoctorVisitCard } from '@/features/records/DoctorVisitCard';
-import { PersonalLibraryCard } from '@/features/records/PersonalLibraryCard';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
@@ -233,10 +230,10 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: 16 }}>
-        <Glow />
-        <ScreenHeader icon="heart" eyebrow="YOUR SPACE" title={displayName.trim() ? `${displayName.trim()}'s space` : 'Your space'} subtitle="Notes, reminders, records and privacy, all on this phone." />
+        <Pressable testID="settings-back" accessibilityRole="button" accessibilityLabel="Back to Today" onPress={() => router.push('/(tabs)')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.plum, fontSize: 16 }}>‹ Today</Text></Pressable>
+        <LargeTitle title="Settings" />
         <Segments sections={[
-          { id: 'me', label: 'For me', content: (<>
+          { id: 'me', label: 'You', content: (<>
         <AppearanceCard />
         <PersonaliseCard />
         <Card style={{ gap: 10 }}>
@@ -245,7 +242,6 @@ export default function ProfileScreen() {
           <GlassInput value={displayName} onChangeText={setDisplayName} maxLength={60} placeholder="Your name (optional)" />
           <Pressable accessibilityRole="button" hitSlop={6} disabled={savingName} onPress={saveDisplayName} style={{ backgroundColor: colors.plumDark, borderRadius: 12, padding: 13, alignItems: 'center', opacity: savingName ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{savingName ? 'Saving…' : 'Save profile'}</Text></Pressable>
         </Card>
-        <NotesEditorCard />
           </>) },
           { id: 'remind', label: 'Reminders', content: (<>
         <Card style={{ gap: 8 }}>
@@ -281,10 +277,6 @@ export default function ProfileScreen() {
           <Text style={{ color: colors.plum, fontSize: 11, fontWeight: '600' }}>{gentleMode ? 'Gentle delivery is on' : 'Standard delivery is selected'}</Text>
         </Card>
         <ReminderTimesCard reminders={reminders} onSaved={async next => { await sync(next, gentleMode); await saveReminderConfig(db, next); setReminders(next); }} onQuietChanged={() => sync(reminders, gentleMode)} />
-          </>) },
-          { id: 'records', label: 'Records', content: (<>
-        <DoctorVisitCard />
-        <PersonalLibraryCard />
           </>) },
           { id: 'privacy', label: 'Privacy', content: (<>
         <ProtectionCard />

@@ -1,3 +1,4 @@
+import { LargeTitle } from '@/components/List';
 import { Text } from '@/components/Type';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
@@ -5,8 +6,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
-import { Glow } from '@/components/Glow';
-import { ScreenHeader, Segments } from '@/components/Screen';
+import { Segments } from '@/components/Screen';
 import { DateField } from '@/components/DateField';
 import { PeriodManagerCard } from '@/features/cycle/PeriodManagerCard';
 import { DailyWellnessCard } from '@/features/wellness/DailyWellnessCard';
@@ -75,8 +75,7 @@ export default function TrackScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
-        <Glow />
-        <ScreenHeader icon="add-circle" eyebrow="DAILY LOG" title="Track your day" subtitle="Pick a date, then log what matters. Everything stays on this phone." />
+        <LargeTitle title="Track your day" />
 
         <Card style={{ gap: 9 }}>
           <DateField label="Date to record" value={selectedDate} onChange={setSelectedDate} />

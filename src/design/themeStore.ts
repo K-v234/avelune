@@ -5,8 +5,8 @@ import { applyTheme, type ThemeMode, type ThemeName } from '@/constants/theme';
 import { withDatabaseLock } from '@/database/transactions';
 import { preferences, subscribePreferences } from './preferences';
 
-let mode: ThemeMode = 'dark';
-let resolved: ThemeName = 'dark';
+let mode: ThemeMode = 'light';
+let resolved: ThemeName = 'light';
 const listeners = new Set<() => void>();
 
 export function resolveTheme(choice: ThemeMode, system: string | null | undefined): ThemeName {
@@ -23,6 +23,8 @@ function update(next: ThemeMode) {
 // Registered before any screen subscribes, so colours are swapped before they redraw.
 subscribePreferences(() => applyTheme(resolved, preferences().accent));
 
+applyTheme(resolved);
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   const system = Appearance.addChangeListener(() => { if (mode === 'system') update(mode); });
@@ -34,7 +36,7 @@ export const useThemeMode = () => useSyncExternalStore(subscribe, () => mode);
 
 export async function loadTheme(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_settings WHERE key = ?', 'theme');
-  update(row?.value === 'light' || row?.value === 'system' ? row.value : 'dark');
+  update(row?.value === 'dark' || row?.value === 'system' ? row.value : 'light');
 }
 
 export async function saveTheme(db: SQLiteDatabase, next: ThemeMode): Promise<void> {
@@ -46,4 +48,4 @@ export async function saveTheme(db: SQLiteDatabase, next: ThemeMode): Promise<vo
 }
 
 /** Used after "Delete all" or a restore. */
-export const resetTheme = () => update('dark');
+export const resetTheme = () => update('light');
