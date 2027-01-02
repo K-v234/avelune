@@ -1,5 +1,7 @@
+import { Text } from '@/components/Type';
+import { hasProfile } from '@/features/settings/profileRepository';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +18,7 @@ export default function Index() {
   useEffect(() => {
     let active = true;
     setDestination('loading');
-    db.getFirstAsync<{ id: number }>('SELECT id FROM profile WHERE id = 1')
+    hasProfile(db)
       .then(profile => { if (active) setDestination(profile ? 'tabs' : 'onboarding'); })
       .catch(error => {
         if (!active) return;

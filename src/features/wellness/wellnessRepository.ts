@@ -134,3 +134,12 @@ export async function addWater(db: SQLiteDatabase, amountMl: number, date = toLo
   });
   return total;
 }
+
+/** Removes mood, scores, sleep, activity and note for one day. Water keeps its own log. */
+export async function clearWellnessEntry(db: SQLiteDatabase, date: string): Promise<void> {
+  parseLocalDate(date);
+  await withSerializedTransaction(db, async () => {
+    await db.runAsync('UPDATE daily_wellness SET mood = NULL, energy = NULL, stress = NULL, sleep_minutes = NULL, activity_minutes = NULL, note = NULL, updated_at = ? WHERE date = ?', new Date().toISOString(), date);
+    await db.runAsync('DELETE FROM daily_wellness WHERE date = ? AND water_ml = 0', date);
+  });
+}

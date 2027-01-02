@@ -1,4 +1,5 @@
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Text } from '@/components/Type';
+import { Alert, Pressable, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from './Card';
 import { colors, radius, type ThemeMode } from '@/constants/theme';

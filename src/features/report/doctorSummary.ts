@@ -1,3 +1,4 @@
+import { formatWater } from '@/design/preferences';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { listCycles } from '@/features/cycle/cycleRepository';
 import { SYMPTOM_LABELS, type SymptomEntry } from '@/features/symptoms/symptomRepository';
@@ -30,7 +31,7 @@ export async function buildSummary(db: SQLiteDatabase, from: string, to: string,
       .map(item => `${item.start_date} to ${item.end_date ?? 'end not recorded'}`));
   }
   if (chosen.includes('symptoms')) {
-    add('Symptoms', logged.map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/5${chosen.includes('symptomNotes') && item.note ? ` - ${item.note}` : ''}`));
+    add('Symptoms', logged.map(item => `${item.date}: ${SYMPTOM_LABELS[item.symptom]} ${item.severity}/10${chosen.includes('symptomNotes') && item.note ? ` - ${item.note}` : ''}`));
   }
   if (chosen.includes('mood')) add('Mood', days.filter(item => item.mood).map(item => `${item.date}: ${item.mood}`));
   if (chosen.includes('body')) {
@@ -38,7 +39,7 @@ export async function buildSummary(db: SQLiteDatabase, from: string, to: string,
       `${item.date}:`,
       item.sleep_minutes != null ? `sleep ${(item.sleep_minutes / 60).toFixed(1)} h` : null,
       item.activity_minutes != null ? `activity ${item.activity_minutes} min` : null,
-      item.water_ml ? `water ${item.water_ml} ml` : null,
+      item.water_ml ? `water ${formatWater(item.water_ml)}` : null,
     ].filter(Boolean).join(' ')).filter(line => !line.endsWith(':')));
   }
   return sections;

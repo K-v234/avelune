@@ -35,3 +35,12 @@ export function countBy<T>(items: T[], key: (item: T) => string | null | undefin
 export function variability(lengths: number[]): number | null {
   return lengths.length >= 3 ? Math.max(...lengths) - Math.min(...lengths) : null;
 }
+
+/** Average mood after longer and shorter nights; null until both groups have three days. */
+export function moodBySleep(days: { sleep: number | null; mood: number | null }[]) {
+  const usable = days.filter((day): day is { sleep: number; mood: number } => day.sleep !== null && day.mood !== null);
+  const average = (group: { mood: number }[]) => Math.round(group.reduce((sum, day) => sum + day.mood, 0) / group.length * 10) / 10;
+  const long = usable.filter(day => day.sleep >= 420);
+  const short = usable.filter(day => day.sleep < 420);
+  return long.length >= 3 && short.length >= 3 ? { long: average(long), short: average(short) } : null;
+}

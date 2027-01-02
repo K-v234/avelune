@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 9;
+export const DATABASE_SCHEMA_VERSION = 10;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -56,7 +56,7 @@ export const INITIAL_SCHEMA = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     date TEXT NOT NULL,
     symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other')),
-    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 10),
     note TEXT CHECK (note IS NULL OR length(note) <= 500),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -131,7 +131,7 @@ export const INITIAL_SCHEMA = `
     amount_ml INTEGER NOT NULL CHECK (amount_ml BETWEEN 1 AND 3000),
     created_at TEXT NOT NULL
   );
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '9')
+  INSERT INTO app_meta (key, value) VALUES ('schema_version', '10')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -290,6 +290,27 @@ export const MIGRATIONS: Record<number, string> = {
     ALTER TABLE mood_checkins ADD COLUMN intensity INTEGER CHECK (intensity IS NULL OR intensity BETWEEN 1 AND 5);
     ALTER TABLE meal_entries ADD COLUMN time TEXT CHECK (time IS NULL OR length(time) = 5);
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '9')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  9: `
+    CREATE TABLE symptom_entries_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other')),
+    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 10),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    location TEXT CHECK (location IS NULL OR length(location) <= 40),
+    duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440),
+    UNIQUE(date, symptom)
+  );
+    INSERT INTO symptom_entries_new (id, date, symptom, severity, note, created_at, updated_at, location, duration_minutes)
+      SELECT id, date, symptom, severity * 2, note, created_at, updated_at, location, duration_minutes FROM symptom_entries;
+    DROP TABLE symptom_entries;
+    ALTER TABLE symptom_entries_new RENAME TO symptom_entries;
+    CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '10')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };

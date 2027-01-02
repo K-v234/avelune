@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { colors } from '@/constants/theme';
 

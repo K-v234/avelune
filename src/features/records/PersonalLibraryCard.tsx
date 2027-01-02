@@ -1,5 +1,7 @@
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
@@ -17,7 +19,6 @@ const categories: { value: KnowledgeCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-const inputStyle = () => ({ borderWidth: 1, borderColor: colors.line, borderRadius: 11, padding: 11, color: colors.ink, backgroundColor: colors.background });
 
 export function PersonalLibraryCard() {
   const db = useSQLiteContext();
@@ -90,8 +91,8 @@ export function PersonalLibraryCard() {
           </Pressable>
         ))}
       </View>
-      <TextInput value={title} onChangeText={setTitle} maxLength={100} placeholder="Note title" style={inputStyle()} />
-      <TextInput value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Write something you want to remember…" style={[inputStyle(), { minHeight: 100, textAlignVertical: 'top' }]} />
+      <GlassInput value={title} onChangeText={setTitle} maxLength={100} placeholder="Note title" />
+      <GlassInput value={content} onChangeText={setContent} maxLength={4000} multiline placeholder="Write something you want to remember…" style={{ minHeight: 100, textAlignVertical: 'top' }} />
       <Pressable accessibilityRole="button" hitSlop={6} disabled={busy} onPress={save} style={{ backgroundColor: colors.plumDark, padding: 13, borderRadius: 12, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{busy ? 'Saving…' : editingId ? 'Update note' : 'Save note'}</Text>
       </Pressable>

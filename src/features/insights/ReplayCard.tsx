@@ -1,5 +1,7 @@
+import { Text } from '@/components/Type';
+import { formatWater } from '@/design/preferences';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { formatDate } from '@/components/DateField';
 import { colors } from '@/constants/theme';
 import type { CycleRecord, PeriodDayRecord } from '@/features/cycle/cycleRepository';
@@ -14,14 +16,14 @@ export function dayDetails(date: string, flow: PeriodDayRecord[], symptoms: Symp
   const parts: string[] = [];
   const period = flow.find(item => item.date === date);
   if (period) parts.push(`Flow: ${period.flow}`);
-  symptoms.filter(item => item.date === date).forEach(item => parts.push(`${SYMPTOM_LABELS[item.symptom]} ${item.severity}/5`));
+  symptoms.filter(item => item.date === date).forEach(item => parts.push(`${SYMPTOM_LABELS[item.symptom]} ${item.severity}/10`));
   checkins.filter(item => item.date === date).forEach(item => parts.push(`Felt ${item.mood} (${item.slot})`));
   const day = wellness.find(item => item.date === date);
   if (day?.mood && !checkins.some(item => item.date === date)) parts.push(`Felt ${day.mood}`);
   if (day?.energy != null) parts.push(`Energy ${day.energy}/5`);
   if (day?.sleep_minutes != null) parts.push(`Slept ${(day.sleep_minutes / 60).toFixed(1)} hrs`);
   if (day?.activity_minutes != null) parts.push(`Active ${day.activity_minutes} min`);
-  if (day?.water_ml) parts.push(`${day.water_ml} ml water`);
+  if (day?.water_ml) parts.push(`${formatWater(day.water_ml)} water`);
   return parts;
 }
 

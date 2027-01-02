@@ -248,7 +248,8 @@ export async function restoreEncryptedBackup(
 
         await attachBackup(db, backupPath, passphrase, RESTORE_ALIAS);
         attached = true;
-        const columnsByTable = columnsForVersion(await validateAttachedBackup(db, RESTORE_ALIAS));
+        const backupVersion = await validateAttachedBackup(db, RESTORE_ALIAS);
+        const columnsByTable = columnsForVersion(backupVersion);
 
         // Keep restore on the already-keyed connection and block every app-owned write until detach.
         await db.withTransactionAsync(async () => {
@@ -262,6 +263,8 @@ export async function restoreEncryptedBackup(
             const list = columns.map(column => `"${column}"`).join(', ');
             await db.execAsync(`INSERT INTO main."${table}" (${list}) SELECT ${list} FROM ${RESTORE_ALIAS}."${table}";`);
           }
+          // Backups before version 10 rated symptoms out of 5.
+          if (backupVersion < 10) await db.execAsync('UPDATE main.symptom_entries SET severity = severity * 2;');
           await db.runAsync("UPDATE main.app_meta SET value = ? WHERE key = 'schema_version'", String(DATABASE_SCHEMA_VERSION));
           const restoredVersion = await db.getFirstAsync<{ value: string }>(
             "SELECT value FROM main.app_meta WHERE key = 'schema_version'",

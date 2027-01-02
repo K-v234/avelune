@@ -1,5 +1,7 @@
+import { GlassButton, GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { colors, radius } from '@/constants/theme';
@@ -34,9 +36,8 @@ export function ReminderTimesCard({ reminders, onSaved, onQuietChanged }: {
     }));
     setTimes({});
   });
-  const input = { borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.background };
   const button = (label: string, onPress: () => void) => (
-    <Pressable hitSlop={6} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{label}</Text></Pressable>
+    <GlassButton label={label} onPress={onPress} />
   );
 
   return (
@@ -45,15 +46,15 @@ export function ReminderTimesCard({ reminders, onSaved, onQuietChanged }: {
       {reminders.map(item => (
         <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ flex: 1, color: colors.inkSoft, fontSize: 13 }}>{item.label}</Text>
-          <TextInput value={shown(item)} onChangeText={value => setTimes(current => ({ ...current, [item.id]: value }))} accessibilityLabel={`${item.label} time`} maxLength={5} style={[input, { width: 90, textAlign: 'center' }]} />
+          <GlassInput value={shown(item)} onChangeText={value => setTimes(current => ({ ...current, [item.id]: value }))} accessibilityLabel={`${item.label} time`} maxLength={5} style={{ width: 90, textAlign: 'center' }} />
         </View>
       ))}
-      <TextInput value={message ?? custom?.body ?? ''} onChangeText={setMessage} maxLength={160} accessibilityLabel="Your reminder message" placeholder="Message for your own reminder" placeholderTextColor={colors.muted} style={input} />
+      <GlassInput value={message ?? custom?.body ?? ''} onChangeText={setMessage} maxLength={160} accessibilityLabel="Your reminder message" placeholder="Message for your own reminder" />
       {button('Save times', () => { saveTimes(); })}
       <Text style={{ color: colors.muted, fontSize: 12 }}>Daily reminders set inside quiet hours are not sent. Leave both empty to turn quiet hours off.</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={from} onChangeText={setFrom} accessibilityLabel="Quiet from" placeholder="From 22:00" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
-        <TextInput value={to} onChangeText={setTo} accessibilityLabel="Quiet until" placeholder="Until 07:00" placeholderTextColor={colors.muted} style={[input, { flex: 1 }]} />
+        <GlassInput value={from} onChangeText={setFrom} accessibilityLabel="Quiet from" placeholder="From 22:00" style={{ flex: 1 }} />
+        <GlassInput value={to} onChangeText={setTo} accessibilityLabel="Quiet until" placeholder="Until 07:00" style={{ flex: 1 }} />
       </View>
       {button('Save quiet hours', () => { run(async () => { await saveQuietHours(db, from, to); await onQuietChanged(); }); })}
     </Card>

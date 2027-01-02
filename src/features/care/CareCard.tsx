@@ -1,7 +1,9 @@
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, Vibration, View } from 'react-native';
+import { Pressable, Vibration, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { withSerializedTransaction } from '@/database/transactions';
+import { getSetting, setSetting } from '@/features/settings/settingsRepository';
 import { Card } from '@/components/Card';
 import { Bouncy } from '@/components/Motion';
 import { colors } from '@/constants/theme';
@@ -16,14 +18,11 @@ export function CareCard() {
   const db = useSQLiteContext();
   const [saved, setSaved] = useState<{ favorites: string[]; notes: Record<string, string> }>({ favorites: [], notes: {} });
   useEffect(() => {
-    db.getFirstAsync<{ value: string }>('SELECT value FROM app_settings WHERE key = ?', 'comfort_saved')
-      .then(row => { if (row) setSaved(JSON.parse(row.value)); }).catch(() => undefined);
+    getSetting(db, 'comfort_saved').then(value => { if (value) setSaved(JSON.parse(value)); }).catch(() => undefined);
   }, [db]);
   const keep = (next: typeof saved) => {
     setSaved(next);
-    withSerializedTransaction(db, () => db.runAsync(
-      'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-      'comfort_saved', JSON.stringify(next), new Date().toISOString())).catch(() => undefined);
+    setSetting(db, 'comfort_saved', JSON.stringify(next)).catch(() => undefined);
   };
   const ordered = [...ROUTINES].sort((a, b) => Number(saved.favorites.includes(b.id)) - Number(saved.favorites.includes(a.id)));
 
@@ -58,7 +57,7 @@ export function CareCard() {
           <Pressable hitSlop={6} accessibilityRole="button" onPress={() => keep({ ...saved, favorites: saved.favorites.includes(routine.id) ? saved.favorites.filter(id => id !== routine.id) : [...saved.favorites, routine.id] })} style={{ minHeight: 48, justifyContent: 'center' }}>
             <Text style={{ color: colors.blush }}>{saved.favorites.includes(routine.id) ? '★ Favorite' : '☆ Add to favorites'}</Text>
           </Pressable>
-          <TextInput value={saved.notes[routine.id] ?? ''} onChangeText={text => keep({ ...saved, notes: { ...saved.notes, [routine.id]: text } })} maxLength={300} multiline accessibilityLabel="Your note for this routine" placeholder="What helps you? (optional)" placeholderTextColor={colors.muted} style={{ alignSelf: 'stretch', color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 }} />
+          <GlassInput value={saved.notes[routine.id] ?? ''} onChangeText={text => keep({ ...saved, notes: { ...saved.notes, [routine.id]: text } })} maxLength={300} multiline accessibilityLabel="Your note for this routine" placeholder="What helps you? (optional)" style={{ alignSelf: 'stretch' }} />
           <Bouncy label="Stop routine" onPress={() => setRoutine(null)}><Text style={{ color: colors.muted }}>Stop</Text></Bouncy>
         </View>
       ) : (

@@ -1,4 +1,5 @@
-import { Text } from 'react-native';
+import { Text } from '@/components/Type';
+
 import Constants from 'expo-constants';
 import { Card } from './Card';
 import { colors } from '@/constants/theme';

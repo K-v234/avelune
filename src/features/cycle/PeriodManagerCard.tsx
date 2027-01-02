@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { DateField, formatDate } from '@/components/DateField';

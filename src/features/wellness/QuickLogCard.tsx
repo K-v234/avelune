@@ -1,5 +1,7 @@
+import { formatWater } from '@/design/preferences';
+import { Text } from '@/components/Type';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
 import { Bouncy } from '@/components/Motion';
@@ -52,8 +54,8 @@ export function QuickLogCard({ onSaved }: { onSaved: () => Promise<void> }) {
           </Bouncy>
         ))}
       </View>
-      <Bouncy label="Add a glass of water" disabled={busy} onPress={() => { run(async () => `Water today: ${await addWater(db, 250)} ml.`); }}>
-        <Text style={{ color: colors.teal, fontWeight: '700' }}>💧 + 1 glass (250 ml)</Text>
+      <Bouncy label="Add a glass of water" disabled={busy} onPress={() => { run(async () => `Water today: ${formatWater(await addWater(db, 250))}.`); }}>
+        <Text style={{ color: colors.teal, fontWeight: '700' }}>💧 + 1 glass ({formatWater(250)})</Text>
       </Bouncy>
       <Text accessibilityLiveRegion="polite" style={{ color: colors.muted, fontSize: 12, textAlign: 'center' }}>{message}</Text>
     </Card>

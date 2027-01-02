@@ -55,7 +55,7 @@ export async function saveSymptom(
   parseLocalDate(input.date);
   if (input.date > toLocalDate(new Date())) throw new Error('Symptoms cannot be recorded for a future date.');
   if (!SYMPTOMS.includes(input.symptom)) throw new Error('Choose a valid symptom.');
-  if (!Number.isInteger(input.severity) || input.severity < 1 || input.severity > 5) throw new Error('Severity must be from 1 to 5.');
+  if (!Number.isInteger(input.severity) || input.severity < 1 || input.severity > 10) throw new Error('Severity must be from 1 to 10.');
   const note = input.note?.trim() || null;
   if (note && note.length > 500) throw new Error('Symptom notes must be 500 characters or fewer.');
   const duration = input.durationMinutes ?? null;

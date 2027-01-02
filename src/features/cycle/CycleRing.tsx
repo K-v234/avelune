@@ -1,5 +1,6 @@
+import { Text } from '@/components/Type';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '@/constants/theme';
 import { daysBetween, addDays } from '@/lib/date';

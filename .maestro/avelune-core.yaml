@@ -151,10 +151,10 @@ appId: com.avelune.wellness
 - tapOn: "OK"
 - scrollUntilVisible:
     element:
-      text: "Cramps · 3/5"
+      text: "Cramps · 5/10"
     direction: DOWN
     timeout: 20000
-- assertVisible: "Cramps · 3/5"
+- assertVisible: "Cramps · 5/10"
 - scrollUntilVisible:
     element:
       text: "Add 250 ml"

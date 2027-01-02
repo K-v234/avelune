@@ -23,7 +23,7 @@ describe('symptom repository', () => {
 
   it('rejects future dates and invalid severity', async () => {
     await expect(saveSymptom(db, { date: '2099-01-02', symptom: 'cramps', severity: 2 })).rejects.toThrow('future date');
-    await expect(saveSymptom(db, { date: '2026-01-02', symptom: 'cramps', severity: 6 })).rejects.toThrow('1 to 5');
+    await expect(saveSymptom(db, { date: '2026-01-02', symptom: 'cramps', severity: 11 })).rejects.toThrow('1 to 10');
   });
 
   it('validates notes before writing', async () => {

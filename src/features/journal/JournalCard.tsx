@@ -1,5 +1,7 @@
+import { GlassInput } from '@/components/Glass';
+import { Text } from '@/components/Type';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
@@ -37,7 +39,6 @@ export function JournalCard({ date }: { date: string }) {
   ]);
   const query = search.trim().toLowerCase();
   const shown = entries.filter(entry => !query || `${entry.body} ${entry.tags}`.toLowerCase().includes(query)).slice(0, 20);
-  const input = { borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, padding: 12, color: colors.ink, backgroundColor: colors.surface };
 
   return (
     <Card style={{ gap: 12 }}>
@@ -50,13 +51,13 @@ export function JournalCard({ date }: { date: string }) {
           </Pressable>
         ))}
       </View>
-      <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} accessibilityLabel="Journal text" placeholder="What is on your mind?" placeholderTextColor={colors.muted} style={[input, { minHeight: 130, textAlignVertical: 'top' }]} />
-      <TextInput value={tags} onChangeText={setTags} accessibilityLabel="Journal tags" placeholder="Tags, separated by commas" placeholderTextColor={colors.muted} style={input} />
+      <GlassInput value={body} onChangeText={setBody} multiline maxLength={4000} accessibilityLabel="Journal text" placeholder="What is on your mind?" style={{ minHeight: 130, textAlignVertical: 'top' }} />
+      <GlassInput value={tags} onChangeText={setTags} accessibilityLabel="Journal tags" placeholder="Tags, separated by commas" />
       <Pressable hitSlop={6} accessibilityRole="button" onPress={save} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: colors.plumDark }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{editing ? 'Update entry' : 'Save entry'}</Text>
       </Pressable>
       {editing ? <Pressable hitSlop={6} accessibilityRole="button" onPress={clear} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: colors.muted }}>Cancel editing</Text></Pressable> : null}
-      {entries.length ? <TextInput value={search} onChangeText={setSearch} accessibilityLabel="Search journal" placeholder="Search entries and tags" placeholderTextColor={colors.muted} style={input} /> : null}
+      {entries.length ? <GlassInput value={search} onChangeText={setSearch} accessibilityLabel="Search journal" placeholder="Search entries and tags" /> : null}
       {shown.map(entry => (
         <View key={entry.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 4 }}>
           <Text style={{ color: colors.plum, fontSize: 12 }}>{formatDate(entry.date)}{entry.mood ? ` · ${MOODS.find(([value]) => value === entry.mood)?.[1]}` : ''}{entry.tags ? ` · ${entry.tags}` : ''}</Text>
