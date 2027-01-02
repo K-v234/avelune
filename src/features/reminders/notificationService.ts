@@ -85,5 +85,5 @@ export async function syncReminderNotifications(config: ReminderConfig[], gentle
 }
 export async function cancelAveluneReminders(): Promise<void> {
   const existing = await Notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(existing.filter(item => item.identifier.startsWith(IDENTIFIER_PREFIX) || item.identifier === PERIOD_ALERT_ID).map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+  await Promise.all(existing.filter(item => item.identifier.startsWith('avelune-')).map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
 }

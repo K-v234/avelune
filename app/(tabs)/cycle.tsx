@@ -1,3 +1,4 @@
+import { LargeTitle } from '@/components/List';
 import { Text } from '@/components/Type';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
@@ -5,8 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Card } from '@/components/Card';
-import { Glow } from '@/components/Glow';
-import { ScreenHeader, Segments } from '@/components/Screen';
+import { Segments } from '@/components/Screen';
 import { formatDate } from '@/components/DateField';
 import { CycleRing } from '@/features/cycle/CycleRing';
 import { CycleCompare } from '@/features/cycle/CycleCompare';
@@ -86,8 +86,7 @@ export default function CycleScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
-        <Glow />
-        <ScreenHeader icon="calendar" eyebrow="YOUR HISTORY" title="Your cycle" subtitle="Recorded dates and estimates, clearly kept apart." />
+        <LargeTitle title="Your cycle" />
 
         <Segments sections={[
           { id: 'overview', label: 'Overview', content: (<>

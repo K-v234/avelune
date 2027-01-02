@@ -1,3 +1,6 @@
+import { reliefSummary } from '@/features/keepsakes/dates';
+import { listKeepsakes } from '@/features/keepsakes/keepsakeRepository';
+import { LargeTitle } from '@/components/List';
 import { Text } from '@/components/Type';
 import { formatWater, fromMillilitres, preferences } from '@/design/preferences';
 import { useCallback, useMemo, useState } from 'react';
@@ -6,8 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
-import { Glow } from '@/components/Glow';
-import { ScreenHeader, Segments } from '@/components/Screen';
+import { Segments } from '@/components/Screen';
 import { FadeIn } from '@/components/Motion';
 import { formatDate } from '@/components/DateField';
 import { cycleIntervals } from '@/features/cycle/prediction';
@@ -145,6 +147,8 @@ export default function InsightsScreen() {
   const waterWeeks = weekly(series(row => row.water_ml || null), today, 'total');
   const activityWeeks = weekly(series(row => row.activity_minutes), today, 'total');
   const sleepMood = moodBySleep(dailyRecords.map(row => ({ sleep: row.sleep_minutes, mood: row.mood ? moodScore[row.mood] : null })));
+  const [relief, setRelief] = useState<ReturnType<typeof reliefSummary>>([]);
+  useFocusEffect(useCallback(() => { listKeepsakes(db, 'relief').then(rows => setRelief(reliefSummary(rows))).catch(() => undefined); }, [db]));
   const shownMemories = memories.filter(memory => !hidden.includes(memory.id));
 
   async function saveHidden(next: string[]) {
@@ -157,8 +161,7 @@ export default function InsightsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 36, gap: 16 }}>
-        <Glow />
-        <ScreenHeader icon="sparkles" eyebrow="YOUR PATTERNS" title="My Body, My Patterns" subtitle="Drawn only from what you record. These are observations, not a diagnosis." />
+        <LargeTitle title="My Body, My Patterns" />
         {loading ? <Card><Text style={{ color: colors.muted }}>Loading your history…</Text></Card> : (
           <Segments sections={[
             { id: 'overview', label: 'Overview', content: <>
@@ -276,6 +279,9 @@ export default function InsightsScreen() {
                 </View>
               ))}
             </Card>
+            <Panel title="What helped" hint="From your own ratings under Mine, Relief.">
+              {relief.length ? <Bars rows={relief.map(item => ({ label: item.title, value: item.helped }))} max={Math.max(...relief.map(item => item.tried))} /> : <Empty text="Rate something you tried to see it here." />}
+            </Panel>
             <Panel title="Sleep and mood" hint="Two things moving together does not mean one causes the other.">
               {sleepMood ? <Bars max={5} rows={[{ label: '7 h or more', value: sleepMood.long }, { label: 'Under 7 h', value: sleepMood.short }]} /> : <Empty text="Needs at least three days of each, with both sleep and mood recorded." />}
             </Panel>

@@ -7,7 +7,6 @@ export const DEFAULT_PREFERENCES = {
   motion: 'full' as 'full' | 'subtle' | 'off',
   dateFormat: 'medium' as 'medium' | 'numeric' | 'iso',
   waterUnit: 'ml' as 'ml' | 'floz',
-  tone: 'brief' as 'brief' | 'warm',
   lockMinutes: 0 as 0 | 1 | 5,
   gentle: false,
 };
@@ -15,7 +14,7 @@ export type Preferences = typeof DEFAULT_PREFERENCES;
 
 const CHOICES: { [K in keyof Preferences]: readonly Preferences[K][] } = {
   accent: ['lavender', 'rose', 'teal'], motion: ['full', 'subtle', 'off'], dateFormat: ['medium', 'numeric', 'iso'],
-  waterUnit: ['ml', 'floz'], tone: ['brief', 'warm'], lockMinutes: [0, 1, 5], gentle: [false, true],
+  waterUnit: ['ml', 'floz'], lockMinutes: [0, 1, 5], gentle: [false, true],
 };
 
 /** Unknown or damaged values fall back to the default, one field at a time. */

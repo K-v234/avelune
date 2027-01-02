@@ -46,10 +46,19 @@ appId: com.avelune.wellness
     timeout: 30000
 - tapOn:
     id: "customise-today"
+- tapOn: "Mine"
+- takeScreenshot: 17-mine
+- scrollUntilVisible:
+    element:
+      id: "mine-relief"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "mine-relief"
 - scrollUntilVisible:
     element:
       text: "Start Cramps routine"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn: "Start Cramps routine"
 - assertVisible: "Warmth"
@@ -60,7 +69,15 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 20000
 - tapOn: "Stop routine"
-- tapOn: "You"
+- tapOn: "Today"
+- tapOn: "Mine"
+- scrollUntilVisible:
+    element:
+      id: "mine-notes"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "mine-notes"
 - scrollUntilVisible:
     element:
       text: "Love note text"
@@ -77,10 +94,18 @@ appId: com.avelune.wellness
     timeout: 15000
 - tapOn: "Hide this note"
 - takeScreenshot: 04-notes
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "open-settings"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "open-settings"
 - scrollUntilVisible:
     element:
       id: "theme-light"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: "theme-light"
@@ -95,7 +120,7 @@ appId: com.avelune.wellness
 - tapOn: "Open your note"
 - assertVisible: "You are loved"
 - takeScreenshot: 05-note-opened
-- tapOn: "Track"
+- tapOn: "Log"
 - takeScreenshot: 06-track
 - tapOn:
     id: "seg-feel"
@@ -213,7 +238,7 @@ appId: com.avelune.wellness
 - assertVisible: "Journal saved"
 - tapOn: "OK"
 - takeScreenshot: 12-journal
-- tapOn: "Cycle"
+- tapOn: "Calendar"
 - takeScreenshot: 07-cycle
 - tapOn:
     id: "seg-month"
@@ -254,19 +279,51 @@ appId: com.avelune.wellness
     direction: DOWN
     timeout: 30000
 - takeScreenshot: 14-doctor-summary
+- tapOn: "Mine"
+- scrollUntilVisible:
+    element:
+      id: "mine-letters"
+    direction: DOWN
+    timeout: 30000
 - tapOn:
-    id: "assistant-open"
+    id: "mine-letters"
+- scrollUntilVisible:
+    element:
+      text: "When should she open it.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "When should she open it.*"
+- inputText: "when you miss me"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Seal this letter"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Seal this letter"
+- scrollUntilVisible:
+    element:
+      text: "Open when you miss me"
+    direction: UP
+    timeout: 30000
+- takeScreenshot: 15-letter
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "tell-him"
+    direction: DOWN
+    timeout: 30000
 - tapOn:
-    id: "prompt-0"
-- assertVisible: ".*I need to read your symptoms records.*"
+    id: "tell-him"
+- assertVisible: "Chocolate"
+- takeScreenshot: 18-tell
+- scrollUntilVisible:
+    element:
+      id: "open-settings"
+    direction: UP
+    timeout: 30000
 - tapOn:
-    id: "scope-symptoms"
-- tapOn:
-    id: "prompt-0"
-- assertVisible: ".*cramps appears most.*"
-- takeScreenshot: 15-assistant
-- tapOn: "Close"
-- tapOn: "You"
+    id: "open-settings"
 - scrollUntilVisible:
     element:
       id: "seg-remind"
@@ -297,23 +354,32 @@ appId: com.avelune.wellness
     visible: "Encrypted backup test passed"
     timeout: 60000
 - tapOn: "OK"
+- tapOn: "Mine"
 - scrollUntilVisible:
     element:
-      id: "seg-records"
-    direction: UP
+      id: "mine-health"
+    direction: DOWN
     timeout: 30000
 - tapOn:
-    id: "seg-records"
+    id: "mine-health"
 - scrollUntilVisible:
     element:
       text: "Doctor visit preparation"
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element:
       text: "Personal knowledge library"
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      id: "open-settings"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: "open-settings"
 - scrollUntilVisible:
     element:
       id: "seg-remind"

@@ -1,4 +1,4 @@
-export const DATABASE_SCHEMA_VERSION = 10;
+export const DATABASE_SCHEMA_VERSION = 11;
 
 export const INITIAL_SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -55,7 +55,7 @@ export const INITIAL_SCHEMA = `
   CREATE TABLE IF NOT EXISTS symptom_entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     date TEXT NOT NULL,
-    symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'other')),
+    symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'hair_fall', 'dry_skin', 'other')),
     severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 10),
     note TEXT CHECK (note IS NULL OR length(note) <= 500),
     created_at TEXT NOT NULL,
@@ -131,7 +131,16 @@ export const INITIAL_SCHEMA = `
     amount_ml INTEGER NOT NULL CHECK (amount_ml BETWEEN 1 AND 3000),
     created_at TEXT NOT NULL
   );
-  INSERT INTO app_meta (key, value) VALUES ('schema_version', '10')
+  CREATE TABLE IF NOT EXISTS keepsakes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL CHECK (kind IN ('letter', 'wish', 'bag', 'special', 'medicine', 'relief')),
+      title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+      body TEXT CHECK (body IS NULL OR length(body) <= 2000),
+      date TEXT,
+      done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+      created_at TEXT NOT NULL
+    );
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '11')
     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
 `;
 
@@ -311,6 +320,37 @@ export const MIGRATIONS: Record<number, string> = {
     ALTER TABLE symptom_entries_new RENAME TO symptom_entries;
     CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
     INSERT INTO app_meta (key, value) VALUES ('schema_version', '10')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+  `,
+  10: `
+    CREATE TABLE IF NOT EXISTS keepsakes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL CHECK (kind IN ('letter', 'wish', 'bag', 'special', 'medicine', 'relief')),
+      title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+      body TEXT CHECK (body IS NULL OR length(body) <= 2000),
+      date TEXT,
+      done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+      created_at TEXT NOT NULL
+    );
+    DELETE FROM app_settings WHERE key IN ('assistant_history', 'assistant_access');
+    CREATE TABLE symptom_entries_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    symptom TEXT NOT NULL CHECK (symptom IN ('cramps', 'headache', 'bloating', 'breast_tenderness', 'fatigue', 'back_pain', 'nausea', 'acne', 'cravings', 'mood_changes', 'hair_fall', 'dry_skin', 'other')),
+    severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 10),
+    note TEXT CHECK (note IS NULL OR length(note) <= 500),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    location TEXT CHECK (location IS NULL OR length(location) <= 40),
+    duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 1440),
+    UNIQUE(date, symptom)
+  );
+    INSERT INTO symptom_entries_new (id, date, symptom, severity, note, created_at, updated_at, location, duration_minutes)
+      SELECT id, date, symptom, severity, note, created_at, updated_at, location, duration_minutes FROM symptom_entries;
+    DROP TABLE symptom_entries;
+    ALTER TABLE symptom_entries_new RENAME TO symptom_entries;
+    CREATE INDEX IF NOT EXISTS idx_symptom_entries_date ON symptom_entries(date, id);
+    INSERT INTO app_meta (key, value) VALUES ('schema_version', '11')
       ON CONFLICT(key) DO UPDATE SET value = excluded.value;
   `,
 };

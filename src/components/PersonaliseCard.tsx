@@ -10,7 +10,6 @@ const GROUPS: { key: keyof Preferences; title: string; choices: [Preferences[key
   { key: 'motion', title: 'Motion', choices: [['full', 'Full'], ['subtle', 'Subtle'], ['off', 'Off']] },
   { key: 'dateFormat', title: 'Date format', choices: [['medium', '5 Jan 2027'], ['numeric', '05/01/2027'], ['iso', '2027-01-05']] },
   { key: 'waterUnit', title: 'Water unit', choices: [['ml', 'ml'], ['floz', 'fl oz']] },
-  { key: 'tone', title: 'Assistant tone', choices: [['brief', 'Straight'], ['warm', 'Warm']] },
   { key: 'lockMinutes', title: 'App lock asks again after', choices: [[0, 'At once'], [1, '1 minute'], [5, '5 minutes']] },
 ];
 

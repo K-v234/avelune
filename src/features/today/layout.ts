@@ -3,7 +3,7 @@ import { withDatabaseLock } from '@/database/transactions';
 
 export const SECTIONS = {
   notes: 'Love note', cycle: 'Cycle', checkin: 'Daily check-in', snapshot: 'Wellness snapshot', phase: 'Phase tips',
-  ritual: 'Daily ritual', reflection: 'Reflection', comfort: 'Comfort Corner', recent: 'Recent activity',
+  ritual: 'Daily ritual', reflection: 'Reflection', recent: 'Recent activity',
 } as const;
 export const METRICS = { mood: 'Mood', water: 'Water', sleep: 'Sleep', energy: 'Energy', stress: 'Stress', activity: 'Activity', symptoms: 'Symptoms' } as const;
 export const ACTIONS = { period: 'Period', checkin: 'Check-in', body: 'Symptoms & meals', insights: 'Insights' } as const;
